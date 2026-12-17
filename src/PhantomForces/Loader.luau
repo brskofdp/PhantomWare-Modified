@@ -9,7 +9,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local MainPath = "https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/PhantomForces/src/Main.luau"
 local OldFolder, Folder = "NikoletoScripts/PhantomWare/", "NikoletoScripts/PhantomWare/PhantomForces/"
-for _,Path in {"NikoletoScripts", OldFolder, Folder} do
+for _,Path in {"NikoletoScripts", OldFolder, Folder, Folder .. "Configs", Folder .. "Cache"} do
     if not isfolder(Path) then
         makefolder(Path)
     end
@@ -20,20 +20,14 @@ if isfolder(OldFolder) then
         delfile(OldFolder .. "Autoload.ns")
     end
 
-    for _,Name in {"Sounds", "Configs", "Cache"} do
-        local OldSource, Source = OldFolder .. Name, Folder .. Name
-        if isfolder(OldSource) then
-            if not isfolder(Source) then
-                makefolder(Source)
-            end
-
-            for _,File in listfiles(OldSource) do
+    for _,Name in {"Configs", "Cache"} do
+        if isfolder(OldFolder .. Name) then
+            for _,File in listfiles(OldFolder .. Name) do
                 if isfile(File) then
-                    writefile(Source .. "/" .. string.match(File, "[^/\\]+$"), readfile(File))
+                    writefile(Folder .. Name .. "/" .. string.match(File, "[^/\\]+$"), readfile(File))
                 end
             end
-
-            delfolder(OldSource)
+            delfolder(OldFolder .. Name)
         end
     end
 end
