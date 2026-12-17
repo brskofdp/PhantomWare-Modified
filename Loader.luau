@@ -14,7 +14,7 @@
 ]]
 
 repeat task.wait() until game:IsLoaded()
-local Shared = if getgenv then (getgenv() or _G) else _G
+local Shared = if getgenv then getgenv() else _G
 if Shared.ns__PhantomWare__Loader then
     return
 end
@@ -86,13 +86,15 @@ local Colors = {
     DiscordHover = Color3.fromRGB(18, 18, 20),
 }
 
+local BaseColor = Color3.fromRGB(24, 24, 27)
 local Assets = {
     ChevronLeft = "rbxassetid://116987302787332",
     ChevronRight = "rbxassetid://101123073939577",
     ComingSoon = "rbxassetid://76052622444695",
+    Close = "rbxassetid://137780448766135",
     PhantomForces = "rbxassetid://92837251516355",
     SniperArena = "rbxassetid://114311452204857",
-    Close = "rbxassetid://137780448766135",
+    KAT = "rbxassetid://73516617074107",
 }
 
 local GameData = {
@@ -101,7 +103,6 @@ local GameData = {
         DisplayName = "Phantom Forces [PC]",
         ShortName = "PF",
         ImageAsset = Assets.PhantomForces,
-        BaseColor = Color3.fromRGB(24, 24, 27),
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
         Date = "12/6/2026",
@@ -118,22 +119,37 @@ local GameData = {
             {"!", "Rapid Fire is now called Fire Rate Changer and you can go lower than 1x"},
             {"!", "Fixed being able to Unlock Knives & Attachments multiple times [This caused hooking issues]"},
             {"!", "Fixed Tooltips not showing on some labels"},
-            {"!", "Fixed Config saving/loading issues"},
+            {"!", "Fixed Config saving/loading issues"}
         }
     },
+
     {
         Name = "Sniper Arena",
         ShortName = "SA",
         ImageAsset = Assets.SniperArena,
         ComingSoon = true,
         ComingSoonImage = Assets.ComingSoon,
-        BaseColor = Color3.fromRGB(24, 24, 27),
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "TBA",
+        Date = "1/1/2026",
         ChangelogNote = "Unreleased.",
-        Changelog = {}
+        Changelog = {
+            --
+        }
     },
+
+    {
+        Name = "Knife Ability Test",
+        ShortName = "KAT",
+        ImageAsset = Assets.KAT,
+        Status = "[ Undetected ]",
+        StatusColor = Colors.Green,
+        Date = "12/16/2026",
+        ChangelogNote = "Rewrite soon 👀",
+        Changelog = {
+            {"+", "Merged with PhantomWare."}
+        }
+    }
 }
 
 local function Create(ClassName, Properties, Parent)
@@ -246,7 +262,7 @@ local function Artwork(Parent, Data, Size, Radius)
     Radius = Radius or 5
 
     local Image = Create("ImageLabel", {
-        Name = Data.ShortName .. "Artwork", Size = Size, BackgroundColor3 = Data.BaseColor, BorderSizePixel = 0,
+        Name = Data.ShortName .. "Artwork", Size = Size, BackgroundColor3 = BaseColor, BorderSizePixel = 0,
         Image = Data.ImageAsset, ScaleType = Enum.ScaleType.Crop,
     }, Parent)
     Corner(Image, Radius)
@@ -700,7 +716,7 @@ local function Populate(Data, Index)
     DetailsStatus.TextColor3 = Data.StatusColor
     Instruction.Text = "Make sure you are in " .. Data.Name .. " before loading the script."
     DetailsArt.Image = Data.ImageAsset
-    DetailsArt.BackgroundColor3 = Data.BaseColor
+    DetailsArt.BackgroundColor3 = BaseColor
     ChangelogDate.Text = Data.Date
     NoteText.Text = "Note: " .. Data.ChangelogNote
 
@@ -712,7 +728,7 @@ local function Populate(Data, Index)
     ChangelogList.CanvasPosition = Vector2.zero
 
     local Transparency = if Faded[Index] then 0 else 1
-    for Order, Entry in (if #Data.Changelog > 0 then Data.Changelog else {{"", "No changes listed."}}) do
+    for Order, Entry in Data.Changelog do
         local Row = Create("Frame", {
             Name = "ChangelogRow", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
             BackgroundTransparency = 1, LayoutOrder = Order,
