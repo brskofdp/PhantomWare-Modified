@@ -38,8 +38,8 @@ local function GetWeaponState(Function, Index)
 	end
 
 	if getupvalues then
-		local Upvalues = pcall(getupvalues, Function)
-		if Upvalues then
+		local Success, Upvalues = pcall(getupvalues, Function)
+		if Success and Upvalues then
 			for _,Value in next, Upvalues do
 				if type(Value) == "table" and rawget(Value, Index) ~= nil then
 					return Value
