@@ -42,7 +42,6 @@ local Config = {
     Card = Vector2.new(272, 276),
     SideScale = 0.82,
     SideOffset = 225,
-    FocusedTop = 17,
     CaptionHeight = 47,
     FadeHeight = 40,
     HoverLift = 3,
@@ -53,11 +52,10 @@ local Config = {
 }
 
 local SideSize = Vector2.new(math.round(Config.Card.X * Config.SideScale), math.round(Config.Card.Y * Config.SideScale))
-local SideTop = Config.FocusedTop + math.round((Config.Card.Y - SideSize.Y) * 0.5)
 
 local Presets = {
-    Desktop = {Arrow = Vector2.new(40, 38), ArrowInset = 14, Dot = 18, Close = 40, CloseIcon = 22, Discord = 28, Button = 40},
-    Mobile = {Arrow = Vector2.new(42, 44), ArrowInset = 8, Dot = 24, Close = 44, CloseIcon = 24, Discord = 36, Button = 44},
+    Desktop = {Arrow = Vector2.new(40, 38), ArrowInset = 14, Close = 40, CloseIcon = 22, Discord = 28, Button = 40},
+    Mobile = {Arrow = Vector2.new(42, 44), ArrowInset = 8, Close = 44, CloseIcon = 24, Discord = 36, Button = 44},
 }
 
 local Fonts = {
@@ -418,9 +416,7 @@ local function Slide(ToDetails, Duration)
     Tween(DetailsPage, Duration, {Position = if ToDetails then UDim2.new() else UDim2.new(1, Config.PageGap, 0, 0)})
 end
 
-local Stage = Create("Frame", {Name = "CarouselStage", Size = UDim2.new(1, 0, 1, -34), BackgroundTransparency = 1, ClipsDescendants = true}, GamesPage)
-local Dots = {}
-local DotButtons = {}
+local Stage = Create("Frame", {Name = "CarouselStage", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ClipsDescendants = true}, GamesPage)
 
 local function UpdateLift(Index)
     local Record = Records[Index]
@@ -464,17 +460,15 @@ local function UpdateCarousel()
         Record.Group.ZIndex = if Focused then 4 else 2
 
         Tween(Record.Group, 0.32, {
-            Position = if Focused then UDim2.new(0.5, 0, 0, Config.FocusedTop) else UDim2.new(0.5, Relative * Config.SideOffset, 0, SideTop),
+            Position = if Focused
+                then UDim2.new(0.5, 0, 0.5, -CardSize.Y * 0.5)
+                else UDim2.new(0.5, Relative * Config.SideOffset, 0.5, -SideSize.Y * 0.5),
             Size = if Focused then UDim2.fromOffset(CardSize.X, CardSize.Y) else UDim2.fromOffset(SideSize.X, SideSize.Y),
         }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
         Tween(Record.Dim, 0.32, {BackgroundTransparency = if Focused then 1 else 0.82}, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
         UpdateLift(Index)
     end
 
-    for Index, Dot in Dots do
-        local IsSelected = Index == Selected
-        Tween(Dot, 0.2, {Size = UDim2.fromOffset(if IsSelected then 19 else 6, 6), BackgroundColor3 = if IsSelected then Colors.Accent else Colors.MutedDark})
-    end
 end
 
 Select = function(Index, Direction)
@@ -492,7 +486,7 @@ end
 for Index, Data in ipairs(GameData) do
     local Group = Create("Frame", {
         Name = Data.ShortName .. "CardGroup", AnchorPoint = Vector2.new(0.5, 0),
-        Position = UDim2.new(0.5, 0, 0, Config.FocusedTop), Size = UDim2.fromOffset(Config.Card.X, Config.Card.Y),
+        Position = UDim2.new(0.5, 0, 0.5, -Config.Card.Y * 0.5), Size = UDim2.fromOffset(Config.Card.X, Config.Card.Y),
         BackgroundTransparency = 1, ZIndex = 2,
     }, Stage)
 
@@ -592,36 +586,6 @@ for _,Direction in {-1, 1} do
     end)
 
     table.insert(Arrows, {Button = Button, Direction = Direction})
-end
-
-local Pagination = Create("Frame", {
-    Name = "Pagination", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -9),
-    Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1,
-}, GamesPage)
-
-Create("UIListLayout", {
-    FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center,
-    VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 5),
-    SortOrder = Enum.SortOrder.LayoutOrder,
-}, Pagination)
-
-for Index, Data in ipairs(GameData) do
-    local DotButton = Create("TextButton", {
-        Name = Data.ShortName .. "Dot", BackgroundTransparency = 1, Text = "", AutoButtonColor = false,
-        LayoutOrder = Index,
-    }, Pagination)
-
-    Dots[Index] = Create("Frame", {
-        Name = "DotVisual", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5),
-        Size = UDim2.fromOffset(6, 6), BackgroundColor3 = Colors.MutedDark, BorderSizePixel = 0, Active = false,
-    }, DotButton)
-
-    Corner(Dots[Index], 4)
-    DotButtons[Index] = DotButton
-
-    DotButton.Activated:Connect(function()
-        Select(Index, if Index > Selected then 1 else -1)
-    end)
 end
 
 local Content = Create("ScrollingFrame", {
@@ -1007,7 +971,7 @@ local function UpdateLayout()
     local WindowWidth, WindowHeight = Window.Size.X.Offset, Window.Size.Y.Offset
 
     if Mobile then
-        local CardHeight = math.max(120, math.min(Config.Card.Y, WindowHeight - Config.Bar * 2 - 34 - 48))
+        local CardHeight = math.max(120, math.min(Config.Card.Y, WindowHeight - Config.Bar * 2 - 48))
         CardSize = Vector2.new(math.max(120, math.min(Config.Card.X, WindowWidth - 72, CardHeight * Config.Card.X / Config.Card.Y)), CardHeight)
     else
         CardSize = Config.Card
@@ -1016,10 +980,6 @@ local function UpdateLayout()
     for _,Arrow in Arrows do
         Arrow.Button.Position = UDim2.new(if Arrow.Direction < 0 then 0 else 1, -Arrow.Direction * Preset.ArrowInset, 0.47, 0)
         Arrow.Button.Size = UDim2.fromOffset(Preset.Arrow.X, Preset.Arrow.Y)
-    end
-
-    for _,DotButton in DotButtons do
-        DotButton.Size = UDim2.fromOffset(Preset.Dot, Preset.Dot)
     end
 
     CloseButton.Size = UDim2.fromOffset(Preset.Close, Preset.Close)
