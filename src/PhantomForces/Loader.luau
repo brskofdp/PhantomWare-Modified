@@ -9,7 +9,7 @@ local LocalPlayer = Players.LocalPlayer
 
 local MainPath = "https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/PhantomForces/src/Main.luau"
 local OldFolder, Folder = "NikoletoScripts/PhantomWare/", "NikoletoScripts/PhantomWare/PhantomForces/"
-for _,Path in {"NikoletoScripts", OldFolder, Folder, Folder .. "Configs", Folder .. "Cache"} do
+for _,Path in {"NikoletoScripts", OldFolder, Folder, Folder .. "Configs", Folder .. "Cache", Folder .. "Sounds"} do
     if not isfolder(Path) then
         makefolder(Path)
     end
