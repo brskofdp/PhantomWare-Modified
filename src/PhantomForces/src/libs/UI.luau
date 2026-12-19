@@ -352,7 +352,7 @@ function Library:AddToolTip(InfoStr, HoverInstance)
     local IsHovering = false
     HoverInstance.MouseEnter:Connect(function()
         for Frame in next, Library.OpenedFrames do
-            if Frame.Visible and Library:IsMouseOverFrame(Frame) then
+            if Frame.Visible and not HoverInstance:IsDescendantOf(Frame) and Library:IsMouseOverFrame(Frame) then
                 return
             end
         end
@@ -531,6 +531,23 @@ end
 function Library:UpdateDependencyBoxes()
     for _,Dependencybox in next, Library.DependencyBoxes do
         Dependencybox:Update()
+    end
+end
+
+function Library:IsDependencyHidden(Instance)
+    for _,DependencyBox in next, Library.DependencyBoxes do
+        if DependencyBox.Holder and not DependencyBox.Holder.Visible and Instance:IsDescendantOf(DependencyBox.Holder) then
+            return true
+        end
+    end
+    return false
+end
+
+function Library:UpdateKeyPickerVisibility()
+    for _,Option in next, Options do
+        if Option.Type == "KeyPicker" and Option.Update then
+            Option:Update()
+        end
     end
 end
 
@@ -1265,11 +1282,12 @@ do
 
             do
                 local State = KeyPicker:GetState()
-                local ParentOn = KeyPicker.ParentToggle and KeyPicker.ParentToggle.Value
+                local ParentVisible = not KeyPicker.ParentToggle or not Library:IsDependencyHidden(KeyPicker.ParentToggle.TextLabel)
+                local ParentOn = ParentVisible and KeyPicker.ParentToggle and KeyPicker.ParentToggle.Value
 
                 ContainerLabel.Text = string.format('[%s] %s (%s)', GetKeyDisplayName(KeyPicker.Value), Info.Text, KeyPicker.Mode)
 
-                ContainerLabel.Visible = ParentOn or State
+                ContainerLabel.Visible = ParentVisible and (ParentOn or State)
                 ContainerLabel.TextColor3 = State and Library.AccentColor or Library.FontColor
 
                 local YSize = 0
@@ -1486,9 +1504,9 @@ do
         return KeyPicker
     end
 
-        function Funcs:AddSettingsMenu(Title)
+    function Funcs:AddSettingsMenu(Title)
         local ToggleLabel = self.TextLabel
-            assert(ToggleLabel, 'AddSettingsMenu: Must be called on a Toggle.')
+        assert(ToggleLabel, 'AddSettingsMenu: Must be called on a Toggle.')
 
         local ConfigOuter = Library:Create('Frame', {
             Active = true,
@@ -2849,10 +2867,15 @@ do
         if StanceOverride then
             local Settings, Prefix = StanceOverride[1], StanceOverride[2]
             function Depbox:Update()
-                Holder.Visible = not (Settings[Prefix .. "StanceOverride"] and Settings[Prefix .. "Stand"] and Settings[Prefix .. "Crouch"] and Settings[Prefix .. "Prone"])
+                local Visible = not (Settings[Prefix .. "StanceOverride"] and Settings[Prefix .. "Stand"] and Settings[Prefix .. "Crouch"] and Settings[Prefix .. "Prone"])
+                if Holder.Visible ~= Visible then
+                    Holder.Visible = Visible
+                    Library:UpdateKeyPickerVisibility()
+                end
             end
         else
             function Depbox:Update()
+                local Visible = true
                 for _,Dependency in next, Depbox.Dependencies do
                     local Elem = Dependency[1]
                     local Value = Dependency[2]
@@ -2865,13 +2888,15 @@ do
                     end
 
                     if not Match then
-                        Holder.Visible = false
-                        Depbox:Resize()
-                        return
+                        Visible = false
+                        break
                     end
                 end
 
-                Holder.Visible = true
+                if Holder.Visible ~= Visible then
+                    Holder.Visible = Visible
+                    Library:UpdateKeyPickerVisibility()
+                end
                 Depbox:Resize()
             end
         end
@@ -2888,6 +2913,7 @@ do
             return self
         end
 
+        Depbox.Holder = Holder
         Depbox.Container = Frame
         setmetatable(Depbox, BaseGroupbox)
         table.insert(Library.DependencyBoxes, Depbox)
@@ -3124,63 +3150,72 @@ local function ValidateConfig(Data)
         return false, "Invalid configuration data."
     end
 
-    for Flag, Saved in next, Data do
-        if type(Flag) ~= "string" or type(Saved) ~= "table" or type(Saved.Type) ~= "string" or Saved.Value == nil then
-            return false, "Invalid config entry: " .. tostring(Flag)
-        end
+    local Invalid = {}
 
+    for Flag, Saved in next, Data do
         local Option = Toggles[Flag] or Options[Flag]
         if not Option then
             continue
         end
 
-        local Type, Value = Saved.Type, Saved.Value
-        local Valid = Type == Option.Type
+        local Valid = type(Saved) == "table" and type(Saved.Type) == "string" and Saved.Value ~= nil
         if Valid then
-            if Type == "Toggle" then
-                Valid = type(Value) == "boolean"
-            elseif Type == "Slider" then
-                Valid = type(Value) == "number" and math.abs(Value) < math.huge
-            elseif Type == "Dropdown" then
-                if Option.Multi then
-                    Valid = type(Value) == "table"
-                    if Valid then
-                        for Name, Selected in next, Value do
-                            if type(Selected) ~= "boolean" or not table.find(Option.Values, Name) then
-                                Valid = false
-                                break
+            local Type, Value = Saved.Type, Saved.Value
+            Valid = Type == Option.Type
+            if Valid then
+                if Type == "Toggle" then
+                    Valid = type(Value) == "boolean"
+                elseif Type == "Slider" then
+                    Valid = type(Value) == "number" and math.abs(Value) < math.huge
+                elseif Type == "Dropdown" then
+                    if Option.Multi then
+                        Valid = type(Value) == "table"
+                        if Valid then
+                            for Name, Selected in next, Value do
+                                if type(Selected) ~= "boolean" or not table.find(Option.Values, Name) then
+                                    Valid = false
+                                    break
+                                end
                             end
                         end
+                    else
+                        Valid = table.find(Option.Values, Value)
                     end
+                elseif Type == "KeyPicker" then
+                    Valid = type(Value) == "string" and ConfigKeys[Value] and (Saved.Mode == nil or table.find(Option.Modes, Saved.Mode))
+                elseif Type == "ColorPicker" then
+                    Valid = type(Value) == "string" and string.match(Value, "^%x%x%x%x%x%x$") and (Saved.Transparency == nil or (type(Saved.Transparency) == "number" and Saved.Transparency >= 0 and Saved.Transparency <= 1))
                 else
-                    Valid = table.find(Option.Values, Value)
+                    Valid = false
                 end
-            elseif Type == "KeyPicker" then
-                Valid = type(Value) == "string" and ConfigKeys[Value] and (Saved.Mode == nil or table.find(Option.Modes, Saved.Mode))
-            elseif Type == "ColorPicker" then
-                Valid = type(Value) == "string" and string.match(Value, "^%x%x%x%x%x%x$") and (Saved.Transparency == nil or (type(Saved.Transparency) == "number" and Saved.Transparency >= 0 and Saved.Transparency <= 1))
-            else
-                Valid = false
             end
         end
 
         if not Valid then
-            return false, "Invalid config value: " .. Flag
+            Invalid[Flag] = true
         end
     end
 
-    return true
+    return true, Invalid
+end
+
+local function NotifyInvalid(Invalid)
+    for Flag in next, Invalid do
+        Library:Notify("Ignored invalid config value: " .. tostring(Flag), 3)
+    end
 end
 
 function Library:ApplyConfiguration(Data)
-    local Valid, Error = ValidateConfig(Data)
+    local Valid, Invalid = ValidateConfig(Data)
     if not Valid then
-        return Library:Notify(Error, 3)
+        return Library:Notify(Invalid, 3)
     end
+
+    NotifyInvalid(Invalid)
 
     for Flag, Saved in next, Data do
         local Option = Toggles[Flag] or Options[Flag]
-        if not Option then
+        if not Option or Invalid[Flag] then
             continue
         end
 
@@ -3874,9 +3909,19 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             UIState[1].Aimbot_FuseAssist = Value
         end})
 
-        AimbotDependencyBox:AddDependencyBox():SetupDependencies({{Options.Aimbot_Type, {"Camera", "Mouse"}}}):AddSlider("Aimbot_Smoothness", {
-            Text = "Smoothness", Default = UIState[1].Aimbot_Smoothness, Min = 1, Max = 10, Rounding = 1, Callback = function(Value)
+        local SmoothnessMenu = AimbotDependencyBox:AddDependencyBox():SetupDependencies({{Options.Aimbot_Type, {"Camera", "Mouse"}}}):AddToggle("Aimbot_Smoothness", {
+            Text = "Smoothness", Default = UIState[1].Aimbot_Smoothness, Callback = function(Value)
                 UIState[1].Aimbot_Smoothness = Value
+            end
+        }):AddSettingsMenu("Smoothness Settings")
+        SmoothnessMenu:AddDropdown("Aimbot_SmoothnessMode", {
+            Text = "Mode", Default = UIState[1].Aimbot_SmoothnessMode, Values = {"Linear", "Ease In", "Ease Out", "Ease In-Out"}, Callback = function(Value)
+                UIState[1].Aimbot_SmoothnessMode = Value
+            end
+        })
+        SmoothnessMenu:AddSlider("Aimbot_SmoothnessAmount", {
+            Text = "Amount", Default = UIState[1].Aimbot_SmoothnessAmount, Min = 0, Max = 10, Rounding = 1, Callback = function(Value)
+                UIState[1].Aimbot_SmoothnessAmount = Value
             end
         })
 
@@ -4095,6 +4140,9 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         LocalBulletTracers_Menu:AddColorPicker("Combat_LocalBulletTracerColor", {Default = UIState[2].Combat_LocalBulletTracerColor, Callback = function(Value)
             UIState[2].Combat_LocalBulletTracerColor = Value
         end})
+        LocalBulletTracers_Menu:AddToggle("Combat_LocalBulletTracerShowBeam", {Text = "Show Bullet Beam", Default = UIState[2].Combat_LocalBulletTracerShowBeam, Callback = function(Value)
+            UIState[2].Combat_LocalBulletTracerShowBeam = Value
+        end})
         LocalBulletTracers_Menu:AddDropdown("Combat_LocalBulletTracerType", {Text = "Tracer Type", Default = UIState[2].Combat_LocalBulletTracerType, Values = {"Beam", "Wavy Beam"}, Callback = function(Value)
             UIState[2].Combat_LocalBulletTracerType = Value
         end})
@@ -4192,6 +4240,12 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end})
         CustomCrosshairMenu:AddToggle("Combat_CustomCrosshairFollowSpread", {Text = "Follow Spread", Default = UIState[2].Combat_CustomCrosshairFollowSpread, Callback = function(Value)
             UIState[2].Combat_CustomCrosshairFollowSpread = Value
+        end})
+        CustomCrosshairMenu:AddToggle("Combat_CustomCrosshairDeadCheck", {Text = "Dead Check", Default = UIState[2].Combat_CustomCrosshairDeadCheck, Callback = function(Value)
+            UIState[2].Combat_CustomCrosshairDeadCheck = Value
+        end})
+        CustomCrosshairMenu:AddToggle("Combat_CustomCrosshairAimCheck", {Text = "Aim Check", Default = UIState[2].Combat_CustomCrosshairAimCheck, Callback = function(Value)
+            UIState[2].Combat_CustomCrosshairAimCheck = Value
         end})
         CustomCrosshairMenu:AddToggle("Combat_CustomCrosshairSpin", {Text = "Spin", Default = UIState[2].Combat_CustomCrosshairSpin, Callback = function(Value)
             UIState[2].Combat_CustomCrosshairSpin = Value
@@ -4537,16 +4591,6 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             UIState[2].ESPVisuals_GrenadeTagUseName = Value
         end})
 
-        World_Camera:AddToggle("Camera_NoSuppression", {Text = "No Suppression", Default = UIState[2].Camera_NoSuppression, Callback = function(Value)
-            UIState[2].Camera_NoSuppression = Value
-        end})
-
-        World_Camera:AddToggle("Camera_NoBob", {Text = "No Bob", Default = UIState[2].Camera_NoBob, Callback = function(Value)
-            UIState[2].Camera_NoBob = Value
-        end})
-
-        World_Camera:AddDivider()
-
         local CustomFOVMenu = World_Camera:AddToggle("Camera_CustomFOV", {Text = "Custom Field Of View", Default = UIState[2].Camera_CustomFOV, Callback = function(Value)
             UIState[2].Camera_CustomFOV = Value
         end}):AddSettingsMenu("Field Of View Settings")
@@ -4556,6 +4600,24 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         CustomFOVMenu:AddSlider("Camera_FOVValue", {
             Text = "FOV Value", Default = UIState[2].Camera_FOVValue, Min = 30, Max = 120, Rounding = 0, Callback = function(Value)
                 UIState[2].Camera_FOVValue = Value
+            end
+        })
+
+        local StretchedResolutionMenu = World_Camera:AddToggle("Camera_StretchedResolution", {Text = "Stretched Resolution", Default = UIState[2].Camera_StretchedResolution, Callback = function(Value)
+            UIState[2].Camera_StretchedResolution = Value
+        end}):AddSettingsMenu("Stretched Resolution Settings")
+        StretchedResolutionMenu:AddDropdown("Camera_StretchPreset", {Text = "Preset", Default = UIState[2].Camera_StretchPreset, Values = {"Custom", "16:10", "16:9", "4:3"}, Callback = function(Value)
+            UIState[2].Camera_StretchPreset = Value
+        end})
+        local StretchCustomBox = StretchedResolutionMenu:AddDependencyBox():SetupDependencies({{Options.Camera_StretchPreset, "Custom"}})
+        StretchCustomBox:AddSlider("Camera_StretchX", {
+            Text = "X", Default = UIState[2].Camera_StretchX, Min = 50, Max = 120, Rounding = 0, Suffix = "%", Callback = function(Value)
+                UIState[2].Camera_StretchX = math.min(Value, 119.9)
+            end
+        })
+        StretchCustomBox:AddSlider("Camera_StretchY", {
+            Text = "Y", Default = UIState[2].Camera_StretchY, Min = 50, Max = 120, Rounding = 0, Suffix = "%", Callback = function(Value)
+                UIState[2].Camera_StretchY = math.min(Value, 119.9)
             end
         })
 
@@ -4595,6 +4657,27 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         ThirdPersonCharacterSettings:AddToggle("Camera_ThirdPersonHideCharacterWhileAiming", {Text = "Hide Character While Aiming", Default = UIState[2].Camera_ThirdPersonHideCharacterWhileAiming, Callback = function(Value)
             UIState[2].Camera_ThirdPersonHideCharacterWhileAiming = Value
         end})
+        ThirdPersonMenu:AddToggle("Camera_ThirdPersonTungTungSahur", {Text = "Tung Tung Sahur", Default = UIState[2].Camera_ThirdPersonTungTungSahur, Callback = function(Value)
+            UIState[2].Camera_ThirdPersonTungTungSahur = Value
+            UIFeatures[18](Value)
+        end})
+
+        World_Camera:AddDivider()
+
+        World_Camera:AddToggle("Camera_NoSuppression", {Text = "No Suppression", Default = UIState[2].Camera_NoSuppression, Callback = function(Value)
+            UIState[2].Camera_NoSuppression = Value
+        end})
+
+        World_Camera:AddToggle("Camera_NoBob", {Text = "No Bob", Default = UIState[2].Camera_NoBob, Callback = function(Value)
+            UIState[2].Camera_NoBob = Value
+        end})
+
+        local function SetLightingProperty(Property, Value)
+            UIState[2]["Lighting_" .. Property] = Value
+            if UIState[2].Lighting_Custom then
+                GameData[2][Property] = Value
+            end
+        end
 
         local CustomLightingMenu = World_Lighting:AddToggle("Lighting_Custom", {Text = "Custom Lighting", Default = UIState[2].Lighting_Custom, Callback = function(Value)
             UIState[2].Lighting_Custom = Value
@@ -4630,64 +4713,41 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             UIFeatures[3](false)
         end}):AddSettingsMenu("Custom Lighting Settings")
         CustomLightingMenu:AddSlider("Lighting_ExposureCompensation", {Text = "Exposure Compensation", Default = UIState[2].Lighting_ExposureCompensation, Min = -5, Max = 5, Rounding = 1, Callback = function(Value)
-            UIState[2].Lighting_ExposureCompensation = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].ExposureCompensation = Value
-            end
+            SetLightingProperty("ExposureCompensation", Value)
         end})
         CustomLightingMenu:AddLabel("Ambient"):AddColorPicker("Lighting_Ambient", {Default = UIState[2].Lighting_Ambient, Callback = function(Value)
-            UIState[2].Lighting_Ambient = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].Ambient = Value
-            end
+            SetLightingProperty("Ambient", Value)
         end})
         CustomLightingMenu:AddLabel("Outdoor Ambient"):AddColorPicker("Lighting_OutdoorAmbient", {Default = UIState[2].Lighting_OutdoorAmbient, Callback = function(Value)
-            UIState[2].Lighting_OutdoorAmbient = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].OutdoorAmbient = Value
-            end
+            SetLightingProperty("OutdoorAmbient", Value)
         end})
         CustomLightingMenu:AddSlider("Lighting_EnvironmentDiffuseScale", {Text = "Diffuse Scale", Default = UIState[2].Lighting_EnvironmentDiffuseScale, Min = 0, Max = 1, Rounding = 1, Callback = function(Value)
-            UIState[2].Lighting_EnvironmentDiffuseScale = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].EnvironmentDiffuseScale = Value
-            end
+            SetLightingProperty("EnvironmentDiffuseScale", Value)
         end})
         CustomLightingMenu:AddSlider("Lighting_EnvironmentSpecularScale", {Text = "Specular Scale", Default = UIState[2].Lighting_EnvironmentSpecularScale, Min = 0, Max = 1, Rounding = 1, Callback = function(Value)
-            UIState[2].Lighting_EnvironmentSpecularScale = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].EnvironmentSpecularScale = Value
-            end
+            SetLightingProperty("EnvironmentSpecularScale", Value)
         end})
         CustomLightingMenu:AddSlider("Lighting_ShadowSoftness", {Text = "Shadow Softness", Default = UIState[2].Lighting_ShadowSoftness, Min = 0, Max = 1, Rounding = 1, Callback = function(Value)
-            UIState[2].Lighting_ShadowSoftness = Value
-            if UIState[2].Lighting_Custom then
-                GameData[2].ShadowSoftness = Value
-            end
+            SetLightingProperty("ShadowSoftness", Value)
         end})
 
-        local BloomMenu = World_Lighting:AddToggle("Lighting_Bloom", {Text = "Bloom", Default = UIState[2].Lighting_Bloom, Callback = function(Value)
-            UIState[2].Lighting_Bloom = Value
+        local function SetBloomSetting(Setting, Value)
+            UIState[2][Setting] = Value
             UIFeatures[4]()
+        end
+
+        local BloomMenu = World_Lighting:AddToggle("Lighting_Bloom", {Text = "Bloom", Default = UIState[2].Lighting_Bloom, Callback = function(Value)
+            SetBloomSetting("Lighting_Bloom", Value)
         end}):AddSettingsMenu("Bloom Settings")
-        BloomMenu:AddSlider("Lighting_BloomIntensity", {
-            Text = "Intensity", Default = UIState[2].Lighting_BloomIntensity, Min = 0, Max = 2, Rounding = 2, Callback = function(Value)
-                UIState[2].Lighting_BloomIntensity = Value
-                UIFeatures[4]()
-            end
-        })
-        BloomMenu:AddSlider("Lighting_BloomSize", {
-            Text = "Size", Default = UIState[2].Lighting_BloomSize, Min = 1, Max = 56, Rounding = 0, Callback = function(Value)
-                UIState[2].Lighting_BloomSize = Value
-                UIFeatures[4]()
-            end
-        })
-        BloomMenu:AddSlider("Lighting_BloomThreshold", {
-            Text = "Threshold", Default = UIState[2].Lighting_BloomThreshold, Min = 0, Max = 2, Rounding = 2, Callback = function(Value)
-                UIState[2].Lighting_BloomThreshold = Value
-                UIFeatures[4]()
-            end
-        })
+        BloomMenu:AddSlider("Lighting_BloomIntensity", {Text = "Intensity", Default = UIState[2].Lighting_BloomIntensity, Min = 0, Max = 2, Rounding = 2, Callback = function(Value)
+            SetBloomSetting("Lighting_BloomIntensity", Value)
+        end})
+        BloomMenu:AddSlider("Lighting_BloomSize", {Text = "Size", Default = UIState[2].Lighting_BloomSize, Min = 1, Max = 56, Rounding = 0, Callback = function(Value)
+            SetBloomSetting("Lighting_BloomSize", Value)
+        end})
+        BloomMenu:AddSlider("Lighting_BloomThreshold", {Text = "Threshold", Default = UIState[2].Lighting_BloomThreshold, Min = 0, Max = 2, Rounding = 2, Callback = function(Value)
+            SetBloomSetting("Lighting_BloomThreshold", Value)
+        end})
 
         local FlashlightMenu = World_Lighting:AddToggle("Lighting_Flashlight", {Text = "Flashlight", Default = UIState[2].Lighting_Flashlight, Callback = function(Value)
             UIState[2].Lighting_Flashlight = Value
@@ -5035,6 +5095,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end})
 
         local YawMenu = Toggles.AntiAim_Yaw:AddSettingsMenu("Yaw Settings")
+        YawMenu:AddKeyPicker("AntiAim_YawKeybind", {Default = "None", Mode = "Toggle", Text = "Yaw", SyncToggleState = true})
         YawMenu:AddDropdown("AntiAim_YawMode", {Text = "Mode", Default = UIState[3].AntiAim_YawMode, Values = {"Custom - Relative", "Custom - Absolute", "Backwards", "Random", "Cycle"}, Callback = function(Value)
             UIState[3].AntiAim_YawMode = Value
         end})
@@ -5053,6 +5114,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end})
 
         local PitchMenu = Toggles.AntiAim_Pitch:AddSettingsMenu("Pitch Settings")
+        PitchMenu:AddKeyPicker("AntiAim_PitchKeybind", {Default = "None", Mode = "Toggle", Text = "Pitch", SyncToggleState = true})
         PitchMenu:AddDropdown("AntiAim_PitchMode", {Text = "Mode", Default = UIState[3].AntiAim_PitchMode, Values = {"Custom - Relative", "Custom - Absolute", "Rotate", "Random"}, Callback = function(Value)
             UIState[3].AntiAim_PitchMode = Value
         end})
@@ -5070,7 +5132,9 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
             UIState[3].AntiAim_Jitter = Value
         end})
 
-        Toggles.AntiAim_Jitter:AddSettingsMenu("Jitter Settings"):AddSlider("AntiAim_JitterAmount", {
+        local JitterMenu = Toggles.AntiAim_Jitter:AddSettingsMenu("Jitter Settings")
+        JitterMenu:AddKeyPicker("AntiAim_JitterKeybind", {Default = "None", Mode = "Toggle", Text = "Jitter", SyncToggleState = true})
+        JitterMenu:AddSlider("AntiAim_JitterAmount", {
             Text = "Amount", Default = UIState[3].AntiAim_JitterAmount, Min = 0, Max = 360, Rounding = 0, Callback = function(Value)
                 UIState[3].AntiAim_JitterAmount = Value
             end
@@ -5080,6 +5144,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         end})
 
         local SpinBotMenu = Toggles.AntiAim_Spin:AddSettingsMenu("Spin Settings")
+        SpinBotMenu:AddKeyPicker("AntiAim_SpinKeybind", {Default = "None", Mode = "Toggle", Text = "Spin", SyncToggleState = true})
         SpinBotMenu:AddDropdown("AntiAim_SpinDirection", {Text = "Direction", Default = UIState[3].AntiAim_SpinDirection, Values = {"Left", "Right"}, Callback = function(Value)
             UIState[3].AntiAim_SpinDirection = Value
         end})
@@ -5090,6 +5155,7 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         local FakeLagMenu = AntiAimDependencyBox:AddToggle("AntiAim_FakeLag", {Text = "Fake Lag", Default = UIState[3].AntiAim_FakeLag, Callback = function(Value)
             UIState[3].AntiAim_FakeLag = Value
         end}):AddSettingsMenu("Fake Lag Settings")
+        FakeLagMenu:AddKeyPicker("AntiAim_FakeLagKeybind", {Default = "None", Mode = "Toggle", Text = "Fake Lag", SyncToggleState = true})
         FakeLagMenu:AddSlider("AntiAim_FakeLagRefreshDistance", {Text = "Refresh Distance", Default = UIState[3].AntiAim_FakeLagRefreshDistance, Min = 0, Max = 8.9, Rounding = 1, Suffix = " studs", Callback = function(Value)
             UIState[3].AntiAim_FakeLagRefreshDistance = Value
         end})
@@ -5151,12 +5217,71 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
         Miscellaneous_Extras:AddToggle("Extras_BreakAllWindows", {Text = "Break All Windows", Default = UIState[3].Extras_BreakAllWindows, Callback = function(Value)
             UIState[3].Extras_BreakAllWindows = Value
         end})
-        Miscellaneous_Extras:AddToggle("Extras_HopOnVotekick", {Text = "Hop On Votekick", Default = UIState[3].Extras_HopOnVotekick, Callback = function(Value)
+        local HopOnVotekickMenu = Miscellaneous_Extras:AddToggle("Extras_HopOnVotekick", {Text = "Hop On Votekick", Default = UIState[3].Extras_HopOnVotekick, Callback = function(Value)
             UIState[3].Extras_HopOnVotekick = Value
+        end}):AddSettingsMenu("Hop On Votekick Settings")
+        HopOnVotekickMenu:AddToggle("Extras_HopOnVotekickAntiFullServer", {Text = "Anti Full Server", Default = UIState[3].Extras_HopOnVotekickAntiFullServer, Tooltip = "Only enable this if you are constantly being put in Full Servers.", Callback = function(Value)
+            UIState[3].Extras_HopOnVotekickAntiFullServer = Value
         end})
-        Miscellaneous_Extras:AddToggle("Extras_TungTungSahur", {Text = "Tung Tung Sahur", Default = UIState[3].Extras_TungTungSahur, Callback = function(Value)
-            UIState[3].Extras_TungTungSahur = Value
-            UIFeatures[18](Value)
+        HopOnVotekickMenu:AddToggle("Extras_HopOnVotekickOnKickOnly", {Text = "On Kick Only", Default = UIState[3].Extras_HopOnVotekickOnKickOnly, Callback = function(Value)
+            UIState[3].Extras_HopOnVotekickOnKickOnly = Value
+        end})
+        local BlacklistFile, BlacklistButton = "NikoletoScripts/PhantomWare/PhantomForces/Cache/" .. LocalPlayer.UserId .. ".json", nil
+        BlacklistButton = HopOnVotekickMenu:AddButton({Text = "Blacklist Server", Func = function()
+            local Success, Data = pcall(HttpService.JSONDecode, HttpService, isfile(BlacklistFile) and readfile(BlacklistFile) or "{}")
+            local Blacklisted = Success and Data or {}
+            Blacklisted[game.JobId] = if Blacklisted[game.JobId] then nil else true
+            writefile(BlacklistFile, HttpService:JSONEncode(Blacklisted))
+            BlacklistButton.Label.Text = Blacklisted[game.JobId] and "Unblacklist Server" or "Blacklist Server"
+        end})
+        local ChatSpamMenu = Miscellaneous_Extras:AddToggle("Extras_ChatSpam", {Text = "Chat Spam", Default = UIState[3].Extras_ChatSpam, Callback = function(Value)
+            UIState[3].Extras_ChatSpam = Value
+        end}):AddSettingsMenu("Chat Spam Settings")
+        local ChatSpamTextBoxHolder = Library:Create("Frame", {
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, -4, 0, 20),
+            ZIndex = 5,
+            Parent = ChatSpamMenu.Container
+        })
+        local ChatSpamTextBox = Library:Create("TextBox", {
+            BackgroundColor3 = Library.MainColor,
+            BorderColor3 = Library.OutlineColor,
+            BorderMode = Enum.BorderMode.Inset,
+            Position = UDim2.fromOffset(0, 0),
+            Size = UDim2.new(1, 0, 1, 0),
+            Font = Library.Font,
+            Text = UIState[3].Extras_ChatSpamText,
+            PlaceholderText = "Message",
+            TextColor3 = Library.FontColor,
+            TextSize = 14,
+            TextXAlignment = Enum.TextXAlignment.Left,
+            TextYAlignment = Enum.TextYAlignment.Top,
+            TextWrapped = true,
+            MultiLine = true,
+            ClearTextOnFocus = false,
+            ZIndex = 6,
+            Parent = ChatSpamTextBoxHolder
+        })
+        ChatSpamTextBox:GetPropertyChangedSignal("Text"):Connect(function()
+            local Text = ChatSpamTextBox.Text
+            local Length = utf8.len(Text)
+            if Length and Length > 200 then
+                Text = string.sub(Text, 1, utf8.offset(Text, 201) - 1)
+                ChatSpamTextBox.Text = Text
+            end
+            UIState[3].Extras_ChatSpamText = Text
+            ChatSpamTextBoxHolder.Size = UDim2.new(1, -4, 0, math.max(20, TextService:GetTextSize(
+                ChatSpamTextBox.Text, 14, Library.Font, Vector2.new(math.max(ChatSpamTextBox.AbsoluteSize.X, 200), math.huge)
+            ).Y + 6))
+        end)
+        ChatSpamMenu:AddBlank(5)
+        ChatSpamMenu:AddSlider("Extras_ChatSpamDelay", {
+            Text = "Delay", Default = UIState[3].Extras_ChatSpamDelay, Min = 0.5, Max = 10, Rounding = 1, Suffix = "s", Callback = function(Value)
+                UIState[3].Extras_ChatSpamDelay = Value
+            end
+        })
+        ChatSpamMenu:AddToggle("Extras_ChatSpamOnKillOnly", {Text = "On Kill Only", Default = UIState[3].Extras_ChatSpamOnKillOnly, Callback = function(Value)
+            UIState[3].Extras_ChatSpamOnKillOnly = Value
         end})
 
         task.spawn(function()
@@ -5286,10 +5411,12 @@ function Library:BuildUI(UIState, UIFeatures, GameData, PlayerData, ExecutorName
                 return Library:Notify("Please paste a valid config JSON object.", 3)
             end
 
-            local Valid, Error = ValidateConfig(Data)
+            local Valid, Invalid = ValidateConfig(Data)
             if not Valid then
-                return Library:Notify(Error, 3)
+                return Library:Notify(Invalid, 3)
             end
+
+            NotifyInvalid(Invalid)
 
             local Number = 1
             while isfile("NikoletoScripts/PhantomWare/PhantomForces/Configs/ImportedConfig_" .. Number .. ".ns") do
