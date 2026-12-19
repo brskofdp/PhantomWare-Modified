@@ -1,8 +1,9 @@
-if getgenv().ns__PhantomWare__Executed then
+local Shared = getgenv and getgenv() or _G
+if Shared.ns__PhantomWare__Executed then
 	return
 end
 
-getgenv().ns__PhantomWare__Executed = true
+Shared.ns__PhantomWare__Executed = true
 pcall(clearteleportqueue or clear_teleport_queue or clearqueueonteleport)
 
 local LocalPlayer, MenuScreenGui, Module
@@ -42,7 +43,7 @@ do
 		end
 
 		if not ModuleCache then
-			getgenv().ns__PhantomWare__Executed = false
+			Shared.ns__PhantomWare__Executed = false
 			pcall(setfflag or set_fflag, "DebugRunParallelLuaOnMainThread", "True")
 			return LocalPlayer:Kick("Error while accessing Game Modules, try rejoining through the desktop app, if this issue persists, please make a ticket in the discord server immediately.\ndiscord.gg/DsGCKtxxEN" .. (ExecutorName and (" | " .. ExecutorName) or ""))
 		end
@@ -139,7 +140,9 @@ local Aiming = {
 	Aimbot_AutoFire = false,
 	Aimbot_RedirectGrenade = false,
 	Aimbot_FuseAssist = false,
-	Aimbot_Smoothness = 3,
+	Aimbot_Smoothness = true,
+	Aimbot_SmoothnessMode = "Linear",
+	Aimbot_SmoothnessAmount = 3,
 	Aimbot_MaxDistance = 10000,
 	Aimbot_AutoWall = false,
 	Aimbot_AutoDelay = 0,
@@ -273,7 +276,7 @@ local Visuals = {
 
 	Combat_LocalBulletTracers = false,
 	Combat_LocalBulletTracerColor = Color3.fromRGB(255, 255, 255),
-	Combat_LocalBulletTracerAlpha = 0.85,
+	Combat_LocalBulletTracerShowBeam = true,
 	Combat_LocalBulletTracerType = "Beam",
 	Combat_LocalBulletTracerFadeMode = "Width",
 	Combat_LocalBulletTracerThickness = 3.5,
@@ -281,7 +284,6 @@ local Visuals = {
 
 	Combat_EnemyBulletTracers = false,
 	Combat_EnemyBulletTracerColor = Color3.fromRGB(255, 50, 50),
-	Combat_EnemyBulletTracerAlpha = 0.85,
 	Combat_EnemyBulletTracerType = "Beam",
 	Combat_EnemyBulletTracerFadeMode = "Width",
 	Combat_EnemyBulletTracerThickness = 3.5,
@@ -289,7 +291,6 @@ local Visuals = {
 
 	Combat_TeamBulletTracers = false,
 	Combat_TeamBulletTracerColor = Color3.fromRGB(50, 255, 50),
-	Combat_TeamBulletTracerAlpha = 0.85,
 	Combat_TeamBulletTracerType = "Beam",
 	Combat_TeamBulletTracerFadeMode = "Width",
 	Combat_TeamBulletTracerThickness = 3.5,
@@ -307,6 +308,8 @@ local Visuals = {
 	Combat_CustomCrosshairColor = Color3.fromRGB(255, 255, 255),
 	Combat_CustomCrosshairFollowRecoil = false,
 	Combat_CustomCrosshairFollowSpread = false,
+	Combat_CustomCrosshairDeadCheck = true,
+	Combat_CustomCrosshairAimCheck = true,
 	Combat_CustomCrosshairSpin = false,
 	Combat_CustomCrosshairSpinSpeed = 3,
 
@@ -350,12 +353,14 @@ local Visuals = {
 	Combat_RadarHack = false,
 	Combat_AutoSpot = false,
 
-	Camera_NoSuppression = false,
-	Camera_NoBob = false,
-
 	Camera_CustomFOV = false,
 	Camera_ApplyToAim = false,
 	Camera_FOVValue = 120,
+
+	Camera_StretchedResolution = false,
+	Camera_StretchPreset = "Custom",
+	Camera_StretchX = 100,
+	Camera_StretchY = 100,
 
 	Camera_ThirdPerson = false,
 	Camera_ThirdPersonCameraCollision = true,
@@ -367,6 +372,10 @@ local Visuals = {
 	Camera_ThirdPersonShowCharacter = false,
 	Camera_ThirdPersonGhostCharacter = false,
 	Camera_ThirdPersonHideCharacterWhileAiming = false,
+	Camera_ThirdPersonTungTungSahur = false,
+
+	Camera_NoSuppression = false,
+	Camera_NoBob = false,
 
 	ViewModel_WeaponChams = false,
 	ViewModel_WeaponChamColor = Color3.fromRGB(100, 0, 255),
@@ -522,7 +531,12 @@ local Miscellaneous = {
 
 	Extras_BreakAllWindows = false,
 	Extras_HopOnVotekick = false,
-	Extras_TungTungSahur = false,
+	Extras_HopOnVotekickAntiFullServer = false,
+	Extras_HopOnVotekickOnKickOnly = false,
+	Extras_ChatSpam = false,
+	Extras_ChatSpamText = "PhantomWare ON TOP!",
+	Extras_ChatSpamDelay = 1,
+	Extras_ChatSpamOnKillOnly = false,
 
 	ClientSessionUnlocks_AttachmentsUnlocked = false,
 	ClientSessionUnlocks_CamosUnlocked = false,
@@ -607,7 +621,7 @@ end
 local BulletLifetime = PublicSettings.bulletLifeTime
 local BulletAcceleration = PublicSettings.bulletAcceleration
 
-local CachedPlayers, MovementCache, MovementCached, HeadRotation = {}, table.create(Module.Players.MaxPlayers), {}, Vector3.new(-90, 0, 0)
+local CachedPlayers, MovementCache, HeadRotation = {}, table.create(Module.Players.MaxPlayers), Vector3.new(-90, 0, 0)
 local function CleanMovementCache(Player)
 	if MovementCache[Player] then
 		MovementCache[Player] = nil
@@ -615,12 +629,10 @@ local function CleanMovementCache(Player)
 end
 
 local function RefreshCache()
-	local Players, Now = {}, os.clock()
-	local BacktrackTime = Now - Aiming.RageBot_BacktrackTime * 0.001
-	local CacheMovement = Aiming.Aimbot_Enabled and Aiming.Aimbot_Type == "Silent" or (Aiming.RageBot_Enabled and (Aiming.RageBot_Collateral or Aiming.RageBot_Backtrack))
+	local Players = {}
 	OperateOnAllEntries(function(Player, Entry)
 		if not (Entry._alive and Entry._receivedPosition) then
-			return
+			return CleanMovementCache(Player)
 		end
 
 		Players[Player] = Entry
@@ -634,38 +646,9 @@ local function RefreshCache()
 			Players[Player] = nil
 			return CleanMovementCache(Player)
 		end
-
-		if CacheMovement then
-			MovementCached[Player] = true
-			local Cache = MovementCache[Player]
-			if not Cache then
-				Cache = {}
-				MovementCache[Player] = Cache
-			end
-
-			for Index = #Cache, 15, -1 do
-				if Cache[Index].Time >= BacktrackTime then
-					break
-				end
-				Cache[Index] = nil
-			end
-
-			local CharacterHash = Entry._thirdPersonObject._characterModelHash
-			table.insert(Cache, 1, {
-				Position = Entry._receivedPosition, Head = CharacterHash.Head.CFrame, Torso = CharacterHash.Torso.CFrame, Time = Now,
-				["Left Arm"] = CharacterHash["Left Arm"].CFrame, ["Right Arm"] = CharacterHash["Right Arm"].CFrame,
-				["Left Leg"] = CharacterHash["Left Leg"].CFrame, ["Right Leg"] = CharacterHash["Right Leg"].CFrame
-			})
-		end
 	end)
 
 	CachedPlayers = Players
-	for Player in next, MovementCache do
-		if not MovementCached[Player] then
-			MovementCache[Player] = nil
-		end
-	end
-	table.clear(MovementCached)
 end
 RefreshCache()
 
@@ -685,6 +668,7 @@ end
 
 local ViewportSize = Camera.ViewportSize
 local ViewportSizeX, ViewportSizeY = ViewportSize.X, ViewportSize.Y
+local ViewportAspectRatio = ViewportSizeX / ViewportSizeY
 local ScreenXCenter, ScreenYCenter = ViewportSizeX * 0.5, ViewportSizeY * 0.5
 local ScreenTop, ScreenCenter, ScreenBottom = Vector2.new(ScreenXCenter, 0), Vector2.new(ScreenXCenter, ScreenYCenter), Vector2.new(ScreenXCenter, ViewportSizeY)
 local TwoPi, HalfPi = math.pi * 2, math.pi * 0.5
@@ -693,6 +677,7 @@ Camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	ViewportSize = Camera.ViewportSize
 	ViewportSizeX = ViewportSize.X
 	ViewportSizeY = ViewportSize.Y
+	ViewportAspectRatio = ViewportSizeX / ViewportSizeY
 	ScreenXCenter = ViewportSizeX * 0.5
 	ScreenYCenter = ViewportSizeY * 0.5
 	ScreenTop = Vector2.new(ScreenXCenter, 0)
@@ -818,6 +803,55 @@ local function ns__hooktablefunction(Table, Index, Replacement, Helper)
 	end
     return Original
 end
+
+ns__hooktablefunction(Module.__get("ReplicationObject"), "updateReplication", function(Original, self, Frame, Time, Position, ...)
+	Original(self, Frame, Time, Position, ...)
+	local Player = self._player
+	if self._receivedFrameTime ~= Time or not self._isEnemy or not CachedPlayers[Player] or not (Aiming.Aimbot_Enabled and Aiming.Aimbot_Type == "Silent" or Aiming.RageBot_Enabled and (Aiming.RageBot_Collateral or Aiming.RageBot_Backtrack)) then
+		return
+	end
+
+	local ThirdPersonObject = self._thirdPersonObject
+	local CharacterHash = ThirdPersonObject and ThirdPersonObject._characterModelHash
+	if not CharacterHash then
+		return
+	end
+
+	local Head, Torso = CharacterHash.Head, CharacterHash.Torso
+	local LeftArm, RightArm = CharacterHash["Left Arm"], CharacterHash["Right Arm"]
+	local LeftLeg, RightLeg = CharacterHash["Left Leg"], CharacterHash["Right Leg"]
+	if not (Head and Torso and LeftArm and RightArm and LeftLeg and RightLeg) then
+		return
+	end
+
+	local Cache = MovementCache[Player]
+	if not Cache then
+		Cache = {}
+		MovementCache[Player] = Cache
+	end
+
+	local Now, Root = os.clock(), self:getPosition()
+	local Oldest = Now - Aiming.RageBot_BacktrackTime * 0.001
+	for Index = #Cache, 1, -1 do
+		if Cache[Index].Time >= Oldest then
+			break
+		end
+		Cache[Index] = nil
+	end
+
+	table.insert(Cache, 1, {
+		Position = Position,
+		Time = Now,
+		Offsets = {
+			Head = Head.Position - Root,
+			Torso = Torso.Position - Root,
+			["Left Arm"] = LeftArm.Position - Root,
+			["Right Arm"] = RightArm.Position - Root,
+			["Left Leg"] = LeftLeg.Position - Root,
+			["Right Leg"] = RightLeg.Position - Root
+		}
+	})
+end)
 
 local IsSpawned = CharacterInterface.isAlive()
 local function GetLocalHumanoid()
@@ -1129,11 +1163,10 @@ end, ContentInterface.getWeaponSource)
 local BulletTracerModule = {Active = {}}
 function BulletTracerModule:Render(StartPosition, Direction, Index, EndPosition)
 	local Color = Visuals[Index .. "Color"]
-	local Thickness = Visuals[Index .. "Thickness"]
-	local Duration = Visuals[Index .. "Duration"]
-	local Alpha = Visuals[Index .. "Alpha"]
 	local Type = Visuals[Index .. "Type"]
 	local FadeMode = Visuals[Index .. "FadeMode"]
+	local Thickness = Visuals[Index .. "Thickness"]
+	local Duration = Visuals[Index .. "Duration"]
 
 	local Attachment0 = ns__cloneref(Instance.new("Attachment"))
 	Attachment0.Parent = Terrain
@@ -1160,7 +1193,7 @@ function BulletTracerModule:Render(StartPosition, Direction, Index, EndPosition)
 	Beam.Width0 = Thickness
 	Beam.Width1 = Thickness
 	Beam.Color = ColorSequence.new(Color)
-	Beam.Transparency = NumberSequence.new(1 - Alpha)
+	Beam.Transparency = NumberSequence.new(0.15)
 	Beam.Attachment0 = Attachment0
 	Beam.Attachment1 = Attachment1
 
@@ -1171,7 +1204,6 @@ function BulletTracerModule:Render(StartPosition, Direction, Index, EndPosition)
 		Attachment0 = Attachment0,
 		Attachment1 = Attachment1,
 		Thickness = Thickness,
-		Alpha = Alpha,
 		FadeMode = FadeMode,
 	})
 end
@@ -1237,6 +1269,13 @@ AudioSystem.playSoundId = function(AssetId, Priority, Volume, Pitch, ...)
 
 	return PlaySoundId(AssetId, Priority, Volume, Pitch, ...)
 end
+
+local AspectRatios = {
+	["16:9"] = 16 / 9,
+	["16:10"] = 16 / 10,
+	["3:2"] = 3 / 2,
+	["4:3"] = 4 / 3,
+}
 
 ns__hooktablefunction(Module.__get("MainCameraObject"), "step", function(Original, self, DeltaTime, ...)
 	local LocalCharacter, Speed
@@ -1307,6 +1346,13 @@ ns__hooktablefunction(Module.__get("ScreenCull"), "step", function(Original)
 		end
 	end
 
+	if Visuals.Camera_StretchedResolution then
+		local AspectRatio = AspectRatios[Visuals.Camera_StretchPreset]
+		Camera.CFrame *= CFrame.new(0, 0, 0, AspectRatio and (ViewportAspectRatio / AspectRatio) or Visuals.Camera_StretchX * 0.01, 0, 0, 0, AspectRatio and 1 or (
+			Visuals.Camera_StretchY * 0.01
+		), 0, 0, 0, 1)
+	end
+
 	return Original(Camera.CFrame, ViewportSize, Camera.FieldOfView)
 end)
 
@@ -1372,19 +1418,18 @@ local function OnDeadBody(Body, Update)
 		end
 	end
 end
-
 DeadBodyFolder.ChildAdded:Connect(OnDeadBody)
 
 ns__hooktablefunction(HudCrosshairsInterface, "enable", function(Original)
 	Original()
-	if Visuals.Combat_CustomCrosshair and IsSpawned then
+	if Visuals.Combat_CustomCrosshair and (IsSpawned or Visuals.Combat_CustomCrosshairDeadCheck) then
 		Crosshair.Visible = false
 	end
 end)
 
 local CrosshairModule = {SpinAngle = 0, IsGameCrosshairHidden = false}
 function CrosshairModule:Update(DeltaTime)
-	local Hide = Visuals.Combat_CustomCrosshair and IsSpawned
+	local Hide = Visuals.Combat_CustomCrosshair and (IsSpawned or Visuals.Combat_CustomCrosshairDeadCheck)
 	if Hide ~= self.IsGameCrosshairHidden then
 		self.IsGameCrosshairHidden = Hide
 		if Hide then
@@ -1399,7 +1444,7 @@ function CrosshairModule:Update(DeltaTime)
 	end
 
 	local ActiveWeapon = GetActiveWeapon()
-	if ActiveWeapon and ActiveWeapon._aiming then
+	if Visuals.Combat_CustomCrosshairAimCheck and ActiveWeapon and ActiveWeapon._aiming then
 		return
 	end
 
@@ -2908,7 +2953,24 @@ function AimingModule:GetTarget(CharacterHash, AimbotPart, WallCheck, FOVOrigin,
 	return BestPart, BestScreen, BestVisible, BestPosition
 end
 
-function AimingModule:UpdateAimbot(LocalHeadPosition, Now)
+local function GetSmoothness(Amount, Mode, ScreenDistance, DeltaTime)
+	local Smoothness, Fraction = 1 / math.max(Amount, 1), math.clamp(ScreenDistance / ScreenYCenter, 0, 1)
+	if Mode == "Ease In" then
+		Smoothness *= 0.5 + 0.5 * (1 - Fraction)
+	elseif Mode == "Ease Out" then
+		Smoothness *= 0.5 + 0.5 * Fraction
+	elseif Mode == "Ease In-Out" then
+		Smoothness *= 0.25 + 3 * Fraction * (1 - Fraction)
+	end
+
+	if Smoothness < 1 then
+		return 1 - (1 - Smoothness) ^ (math.min(DeltaTime, 0.1) * 60)
+	end
+
+	return Smoothness
+end
+
+function AimingModule:UpdateAimbot(LocalHeadPosition, Now, DeltaTime)
 	local AimbotEnabled = Aiming.Aimbot_Enabled
 	local ShowFOV = AimbotEnabled and Aiming.Aimbot_ShowFOVCircle
 	local FOVOrigin = ShowFOV and Aiming.Aimbot_FOVCircleFollowRecoil and GetRecoilPosition() or ScreenCenter
@@ -2945,7 +3007,8 @@ function AimingModule:UpdateAimbot(LocalHeadPosition, Now)
 		return
 	end
 
-	local AimbotType, Smoothness = Aiming.Aimbot_Type, Aiming.Aimbot_Smoothness
+	local AimbotType = Aiming.Aimbot_Type
+	local Smoothed = Aiming.Aimbot_Smoothness and Aiming.Aimbot_SmoothnessAmount > 0
 	local CameraCFrame = Camera.CFrame
 	local Target, TargetPart, TargetPosition, IsTargetVisible, TargetScreen, ClosestScore = nil, nil, nil, false, nil, math.huge
 	local WallCheck, AimbotPart = Aiming.Aimbot_WallCheck, Aiming.Aimbot_Part
@@ -3000,11 +3063,12 @@ function AimingModule:UpdateAimbot(LocalHeadPosition, Now)
 	end
 
 	if AimbotType == "Mouse" and not Library.Toggled then
-		ns__mousemoverel((TargetScreen.X - ScreenXCenter) / Smoothness, (TargetScreen.Y - ScreenYCenter) / Smoothness)
+		local Smoothness = Smoothed and GetSmoothness(Aiming.Aimbot_SmoothnessAmount, Aiming.Aimbot_SmoothnessMode, (TargetScreen - ScreenCenter).Magnitude, DeltaTime) or 1
+		ns__mousemoverel((TargetScreen.X - ScreenXCenter) * Smoothness, (TargetScreen.Y - ScreenYCenter) * Smoothness)
 	elseif AimbotType == "Camera" then
 		local Direction = (TargetPosition - CameraCFrame.Position).Unit
-		if Smoothness > 1 then
-			Direction = CameraCFrame.LookVector:Lerp(Direction, 1 / Smoothness).Unit
+		if Smoothed then
+			Direction = CameraCFrame.LookVector:Lerp(Direction, GetSmoothness(Aiming.Aimbot_SmoothnessAmount, Aiming.Aimbot_SmoothnessMode, (TargetScreen - ScreenCenter).Magnitude, DeltaTime)).Unit
 		end
 
 		local ActiveCamera = GetActiveCamera()
@@ -3250,7 +3314,7 @@ function AimingModule:UpdateRageBot()
 						local Cached = _Cache[_Index]
 						for __Index = 1, Count do
 							local Name = IsBest and PartNames[__Index] or TargetName
-							local Position = Cached[Name].Position
+							local Position = Cached.Position + Cached.Offsets[Name]
 							for _,Origin in next, Origins do
 								local _Origin, _Target, Velocity, _Name = Check(Origin, Position, Name)
 								if _Origin then
@@ -3455,10 +3519,10 @@ ns__hooktablefunction(Module.__get("BulletObject"), "new", function(Original, Da
 
 				local _Cache = Target and (not WallCheck or TargetVisible) and MovementCache[Entry._player]
 				if _Cache then
-					local Current, Old, Velocity = _Cache[1], _Cache[15], Vector3.zero
+					local Current, Old, Velocity = _Cache[1], _Cache[math.min(15, #_Cache)], Vector3.zero
 					local Elapsed = Current and Old and Current.Time - Old.Time
 					if Elapsed and Elapsed > 0.01 then
-						Velocity = (Current.Head.Position - Old.Head.Position) / Elapsed
+						Velocity = (Current.Position - Old.Position) / Elapsed
 					end
 
 					local Acceleration, Delta, Time = -BulletAcceleration, Target - Data.position, nil
@@ -3488,7 +3552,8 @@ ns__hooktablefunction(Module.__get("BulletObject"), "new", function(Original, Da
 	TicketCache[Ticket] = {Ticket = BulletTicket, Players = {}, FirstHits = Miscellaneous.WeaponMods_InstantBullet and Extra.firstHits}
 
 	local LocalBulletTracers = Visuals.Combat_LocalBulletTracers
-	if LocalBulletTracers then
+	local ShowBulletBeam = Visuals.Combat_LocalBulletTracerShowBeam
+	if LocalBulletTracers and not ShowBulletBeam then
 		Data.usingGlassHack = false
 	end
 
@@ -3499,8 +3564,10 @@ ns__hooktablefunction(Module.__get("BulletObject"), "new", function(Original, Da
 
 	if LocalBulletTracers then
 		BulletTracerModule:Render(Data.position, Data.velocity.Unit * 1000, "Combat_LocalBulletTracer")
-		for _,Object in next, Bullet._beamObject.beams do
-			Object.Enabled = false
+		if not ShowBulletBeam then
+			for _,Object in next, Bullet._beamObject.beams do
+				Object.Enabled = false
+			end
 		end
 	end
 
@@ -3585,63 +3652,95 @@ ns__hooktablefunction(Module.__get("ThirdPersonObject"), "popCharacterModel", fu
 	return Character, Position
 end)
 
-ReplicatedStorage:WaitForChild("RemoteEvent", 6e9).OnClientEvent:Connect(function(Packet, ...)
-	if Packet == "startvotekick" then
-		if Miscellaneous.Extras_HopOnVotekick and (...) == LocalPlayer.Name then
-			local TeleportService = game:GetService("TeleportService")
-			pcall(function()
-				local File = "NikoletoScripts/PhantomWare/PhantomForces/Cache/" .. LocalPlayer.UserId .. ".json"
-				local Blocked = isfile(File) and HttpService:JSONDecode(readfile(File)) or {}
-				Blocked[game.JobId] = true
-				writefile(File, HttpService:JSONEncode(Blocked))
+local GlobalChat = game:GetService("TextChatService"):WaitForChild("TextChannels"):WaitForChild("Global")
+local function SendChatSpam()
+	local Text = Miscellaneous.Extras_ChatSpamText
+	if Text ~= "" then
+		pcall(GlobalChat.SendAsync, GlobalChat, Text)
+	end
+end
 
-				local Servers = {}
-				local Cursor
+local Hopping = false
+local function ServerHop()
+	if Hopping then
+		return
+	end
+	Hopping = true
 
-				for _ = 1, 3 do
-					local URL = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"
-					if Cursor then
-						URL ..= "&cursor=" .. HttpService:UrlEncode(Cursor)
-					end
+	local TeleportService = game:GetService("TeleportService")
+	local TeleportSuccess, Teleported = pcall(function()
+		local File = "NikoletoScripts/PhantomWare/PhantomForces/Cache/" .. LocalPlayer.UserId .. ".json"
+		local Blacklisted = isfile(File) and HttpService:JSONDecode(readfile(File)) or {}
+		Blacklisted[game.JobId] = true
+		writefile(File, HttpService:JSONEncode(Blacklisted))
 
-					local Success, Data = pcall(function()
-						return HttpService:JSONDecode(game:HttpGet(URL))
-					end)
+		local Servers = {}
+		local Cursor
 
-					if not Success or type(Data) ~= "table" or type(Data.data) ~= "table" then
-						break
-					end
+		for _ = 1, 3 do
+			local URL = "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?limit=100"
+			if Cursor then
+				URL ..= "&cursor=" .. HttpService:UrlEncode(Cursor)
+			end
 
-					for _,Server in ipairs(Data.data) do
-						if Server.id ~= game.JobId and not Blocked[Server.id] and Server.playing < Server.maxPlayers then
-							table.insert(Servers, Server)
-						end
-					end
-
-					Cursor = Data.nextPageCursor
-					if not Cursor or Cursor == "" then
-						break
-					end
-				end
-
-				table.sort(Servers, function(A, B)
-					return A.playing > B.playing
-				end)
-
-				for Index = 1, math.min(5, #Servers) do
-					if pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, Servers[Index].id, LocalPlayer) then
-						return
-					end
-					task.wait(0.4)
-				end
+			local Success, Data = pcall(function()
+				return HttpService:JSONDecode(game:HttpGet(URL))
 			end)
 
-			for _ = 1, 3 do
-				if pcall(TeleportService.Teleport, TeleportService, game.PlaceId) then
-					return
-				end
-				task.wait(0.35)
+			if not Success or type(Data) ~= "table" or type(Data.data) ~= "table" then
+				break
 			end
+
+			for _,Server in ipairs(Data.data) do
+				if Server.id ~= game.JobId and not Blacklisted[Server.id] and Server.playing < (Server.maxPlayers - (
+					Miscellaneous.Extras_HopOnVotekickAntiFullServer and 1 or 0
+				)) then
+					table.insert(Servers, Server)
+				end
+			end
+
+			Cursor = Data.nextPageCursor
+			if not Cursor or Cursor == "" then
+				break
+			end
+		end
+
+		table.sort(Servers, function(A, B)
+			return A.playing > B.playing
+		end)
+
+		for Index = 1, math.min(5, #Servers) do
+			if pcall(TeleportService.TeleportToPlaceInstance, TeleportService, game.PlaceId, Servers[Index].id, LocalPlayer) then
+				return true
+			end
+			task.wait(0.4)
+		end
+	end)
+
+	if TeleportSuccess and Teleported then
+		return
+	end
+
+	for _ = 1, 3 do
+		if pcall(TeleportService.Teleport, TeleportService, game.PlaceId) then
+			return
+		end
+		task.wait(0.35)
+	end
+
+	Hopping = false
+end
+
+game:GetService("NetworkClient").ChildRemoved:Connect(function(Child)
+	if Child:GetPlayer() == LocalPlayer and Miscellaneous.Extras_HopOnVotekick and Miscellaneous.Extras_HopOnVotekickOnKickOnly then
+		ServerHop()
+	end
+end)
+
+ReplicatedStorage:WaitForChild("RemoteEvent", 6e9).OnClientEvent:Connect(function(Packet, ...)
+	if Packet == "startvotekick" then
+		if Miscellaneous.Extras_HopOnVotekick and not Miscellaneous.Extras_HopOnVotekickOnKickOnly and (...) == LocalPlayer.Name then
+			ServerHop()
 		end
 	elseif Packet == "swapweapon" then
 		if (...) ~= LocalPlayer or not ThirdPersonModule.Object or (select(2, ...)) == 4 then
@@ -3690,9 +3789,15 @@ ReplicatedStorage:WaitForChild("RemoteEvent", 6e9).OnClientEvent:Connect(functio
 			return
 		end
 
-		local Attacker = Aiming.Aimbot_DeathNotification and Victim == AimbotState.Target and (...).attacker
+		local Attacker = (...).attacker
 		if Attacker then
-			Library:Notify(Attacker == LocalPlayer and ("You eliminated " .. Victim.Name) or ("Target was eliminated by " .. Attacker.Name), 3)
+			if Aiming.Aimbot_DeathNotification and Victim == AimbotState.Target then
+				Library:Notify(Attacker == LocalPlayer and ("You eliminated " .. Victim.Name) or ("Target was eliminated by " .. Attacker.Name), 3)
+			end
+
+			if Attacker == LocalPlayer and Miscellaneous.Extras_ChatSpam and Miscellaneous.Extras_ChatSpamOnKillOnly then
+				SendChatSpam()
+			end
 		end
 
 		ESPModule:Clear(Victim)
@@ -3769,6 +3874,17 @@ ReplicatedStorage:WaitForChild("RemoteEvent", 6e9).OnClientEvent:Connect(functio
 	end
 end)
 
+task.spawn(function()
+	while true do
+		if Miscellaneous.Extras_ChatSpam and not Miscellaneous.Extras_ChatSpamOnKillOnly then
+			SendChatSpam()
+			task.wait(Miscellaneous.Extras_ChatSpamDelay)
+		else
+			task.wait()
+		end
+	end
+end)
+
 RunService.PreRender:Connect(function(DeltaTime)
 	ImDrawing.NewFrame()
 	Library:UpdateWatermark()
@@ -3804,7 +3920,7 @@ RunService.PreRender:Connect(function(DeltaTime)
 		end
 	end
 
-	AimingModule:UpdateAimbot(LocalHeadPosition, Now)
+	AimingModule:UpdateAimbot(LocalHeadPosition, Now, DeltaTime)
 	ESPModule:Update(LocalHeadPosition, Now)
 	CrosshairModule:Update(DeltaTime)
 
@@ -3834,11 +3950,9 @@ RunService.Heartbeat:Connect(function(DeltaTime)
 			local Progress = Elapsed / Duration
 			if Data.FadeMode == "Width" then
 				local Beam, Thickness = Data.Beam, Data.Thickness * (1 - Progress)
-				Beam.Width0 = Thickness
-				Beam.Width1 = Thickness
+				Beam.Width0, Beam.Width1 = Thickness, Thickness
 			else
-				local Alpha = Data.Alpha
-				Data.Beam.Transparency = NumberSequence.new((1 - Alpha) + (Alpha * Progress))
+				Data.Beam.Transparency = NumberSequence.new((0.15) + (0.85 * Progress))
 			end
 		end
 	end
