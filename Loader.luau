@@ -103,21 +103,18 @@ local GameData = {
         ImageAsset = Assets.PhantomForces,
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "12/6/2026",
-        ChangelogNote = "Finally, an update after a month.",
+        Date = "12/19/2026",
+        ChangelogNote = "More details in the discord server.",
         Changelog = {
-            {"+", "No Weapon Weight [Option to Ignore ADS - Weapon Mods]"},
-            {"+", "Tung Tung Sahur [Only visible in Third Person - Extras]"},
-            {"!", "Now when you use any Client-Side Unlock, the page will automatically refresh"},
-            {"!", "Improved Loader"},
+            {"+", "Chat Spam"},
+            {"+", "Hop On Votekick Settings"},
+            {"+", "Smoothness Settings"},
+            {"+", "Stretched Resolution"},
+            {"+", "Show Bullet Beam [Local Bullet Tracers]"},
+            {"+", "Dead & Aim Check [Custom Crosshair]"},
+            {"+", "Anti-Aim keybinds for Yaw/Pitch/Jitter/Spin/Fake Lag"},
             {"!", "Script Optimizations"},
-            {"!", "Improved Grenade On Impact"},
-            {"!", "Changed Default Speed Value to 21"},
-            {"!", "Rewrote Unlock Attachments [Now uses Hooks instead of Fake Kills]"},
-            {"!", "Rapid Fire is now called Fire Rate Changer and you can go lower than 1x"},
-            {"!", "Fixed being able to Unlock Knives & Attachments multiple times [This caused hooking issues]"},
-            {"!", "Fixed Tooltips not showing on some labels"},
-            {"!", "Fixed Config saving/loading issues"}
+            {"!", "UI Changes"},
         }
     },
 
@@ -142,7 +139,7 @@ local GameData = {
         ImageAsset = Assets.KAT,
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "12/16/2026",
+        Date = "12/17/2026",
         ChangelogNote = "Rewrite soon 👀",
         Changelog = {
             {"+", "Merged with PhantomWare."}
