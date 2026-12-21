@@ -209,6 +209,7 @@ function Library:CreateLocalTextPopup(Title, Placeholder, Action, MultiLine, Cal
     local InputParent = Frame
     if MultiLine then
         InputParent = self:Create("ScrollingFrame", {
+            Active = true,
             BackgroundColor3 = self.MainColor,
             BorderColor3 = self.OutlineColor,
             Position = UDim2.fromOffset(10, 55),
@@ -1215,11 +1216,13 @@ do
             SyncToggleState = Info.SyncToggleState or false
         }
 
-        local PickOuter = Library:Create("Frame", {
+        local PickOuter = Library:Create("TextButton", {
             Active = true,
+            AutoButtonColor = false,
             BackgroundColor3 = Color3.new(0, 0, 0),
             BorderColor3 = Color3.new(0, 0, 0),
             Size = UDim2.new(0, 28, 0, 15),
+            Text = "",
             ZIndex = 6,
             Parent = ToggleLabel
         })
@@ -1630,11 +1633,13 @@ do
         local ToggleLabel = self.TextLabel
         assert(ToggleLabel, 'AddSettingsMenu: Must be called on a Toggle.')
 
-        local ConfigOuter = Library:Create('Frame', {
+        local ConfigOuter = Library:Create('TextButton', {
             Active = true,
+            AutoButtonColor = false,
             BackgroundColor3 = Color3.new(0, 0, 0),
             BorderColor3 = Color3.new(0, 0, 0),
             Size = UDim2.new(0, select(1, Library:GetTextBounds('\u{2022}\u{2022}\u{2022}', Library.Font, 13)) + 10, 0, 15),
+            Text = "",
             ZIndex = 9,
             Parent = ToggleLabel,
         })
@@ -2039,10 +2044,12 @@ do
         local Container = self.Container
 
         local function CreateBaseButton(Button)
-            local Outer = Library:Create("Frame", {
+            local Outer = Library:Create("TextButton", {
+                AutoButtonColor = false,
                 BackgroundColor3 = Color3.new(0, 0, 0),
                 BorderColor3 = Color3.new(0, 0, 0),
                 Size = UDim2.new(1, -4, 0, 20),
+                Text = "",
                 ZIndex = 5
             })
 
@@ -2173,7 +2180,6 @@ do
         local Container = self.Container
 
         local ToggleOuter = Library:Create("Frame", {
-            Active = true,
             BackgroundColor3 = Color3.new(0, 0, 0),
             BorderColor3 = Color3.new(0, 0, 0),
             Size = UDim2.new(0, 13, 0, 13),
@@ -2208,10 +2214,13 @@ do
             Parent = ToggleLabel
         })
 
-        local ToggleRegion = Library:Create("Frame", {
+        local ToggleRegion = Library:Create("TextButton", {
             Active = true,
+            AutoButtonColor = false,
             BackgroundTransparency = 1,
+            BorderSizePixel = 0,
             Size = UDim2.new(0, 170, 1, 0),
+            Text = "",
             ZIndex = 8,
             Parent = ToggleOuter
         })
@@ -2508,11 +2517,13 @@ do
             self:AddBlank(3)
         end
 
-        local DropdownOuter = Library:Create("Frame", {
+        local DropdownOuter = Library:Create("TextButton", {
             Active = true,
+            AutoButtonColor = false,
             BackgroundColor3 = Color3.new(0, 0, 0),
             BorderColor3 = Color3.new(0, 0, 0),
             Size = Info.Width and UDim2.new(0, Info.Width, 0, Info.Height or 20) or UDim2.new(1, -4, 0, 20),
+            Text = "",
             ZIndex = 5,
             Parent = Info.Parent or Container
         })
@@ -2644,6 +2655,7 @@ do
         })
 
         local Scrolling = Library:Create("ScrollingFrame", {
+            Active = true,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             CanvasSize = UDim2.new(0, 0, 0, 0),
@@ -3535,6 +3547,7 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
             })
 
             local LeftSide = Library:Create("ScrollingFrame", {
+                Active = true,
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 Position = UDim2.new(0, 8 - 1, 0, 8 - 1),
@@ -3549,6 +3562,7 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
             })
 
             local RightSide = Library:Create("ScrollingFrame", {
+                Active = true,
                 BackgroundTransparency = 1,
                 BorderSizePixel = 0,
                 Position = UDim2.new(0.5, 4 + 1, 0, 8 - 1),
@@ -3730,11 +3744,13 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
                 function Tabbox:AddTab(Name)
                     local Tab = {}
 
-                    local Button = Library:Create("Frame", {
+                    local Button = Library:Create("TextButton", {
                         Active = true,
+                        AutoButtonColor = false,
                         BackgroundColor3 = Library.MainColor,
                         BorderColor3 = Color3.new(0, 0, 0),
                         Size = UDim2.new(0.5, 0, 1, 0),
+                        Text = "",
                         ZIndex = 6,
                         Parent = TabboxButtons
                     })
@@ -4112,7 +4128,7 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
         local AimbotEnabledToggle = Toggle(Aiming_Aimbot, "Aimbot_Enabled", "Enabled")
         Dropdown(AimbotEnabledToggle, "Aimbot_Type", nil, {"None", "Camera", "Silent"})
         AimbotEnabledToggle:AddKeyPicker("Aimbot_Keybind", {Default = "None", Mode = "Toggle", Text = "Aimbot", SyncToggleState = true})
-        Toggle(Aiming_TriggerBot, "Aimbot_TriggerBot", "Trigger Bot"):AddKeyPicker("Aimbot_TriggerBotKeybind", {Default = "None", Mode = "Toggle", Text = "Trigger Bot", SyncToggleState = true})
+        Toggle(Aiming_TriggerBot, "Aimbot_TriggerBot", "TriggerBot"):AddKeyPicker("Aimbot_TriggerBotKeybind", {Default = "None", Mode = "Toggle", Text = "Enabled", SyncToggleState = true})
         local TriggerBotDependency = Aiming_TriggerBot:AddDependencyBox():SetupDependencies({{Toggles.Aimbot_TriggerBot, true}})
         Dropdown(TriggerBotDependency, "Aimbot_TriggerBotParts", "Parts", {"Head", "Torso", "Arms", "Legs"}, true)
         Slider(TriggerBotDependency, "Aimbot_TriggerBotReactionDelay", "Reaction Delay", 0, 500, 0, {Suffix = "ms"})
@@ -4452,11 +4468,13 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
         local RefreshLocalRows
 
         local function MakeButton(Parent, Text, Position, Size, Callback)
-            local Outer = Library:Create("Frame", {
+            local Outer = Library:Create("TextButton", {
+                AutoButtonColor = false,
                 BackgroundColor3 = Color3.new(0, 0, 0),
                 BorderColor3 = Color3.new(0, 0, 0),
                 Position = Position,
                 Size = Size,
+                Text = "",
                 ZIndex = 5,
                 Parent = Parent
             })
@@ -4745,6 +4763,7 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
         })
 
         local LocalRows = Library:Create("ScrollingFrame", {
+            Active = true,
             BackgroundTransparency = 1,
             BorderSizePixel = 0,
             Position = UDim2.new(0, 8, 0, 8),
@@ -4832,12 +4851,14 @@ function Library:BuildUI(UIState, GameData, ExecutorName)
             end
 
             for _,Name in next, Names do
-                local Row = Library:Create("Frame", {
+                local Row = Library:Create("TextButton", {
                     Active = true,
+                    AutoButtonColor = false,
                     BackgroundColor3 = Library.BackgroundColor,
                     BorderColor3 = Library.OutlineColor,
                     BorderMode = Enum.BorderMode.Inset,
                     Size = UDim2.new(1, -4, 0, 22),
+                    Text = "",
                     ZIndex = 3,
                     Parent = LocalRows
                 })
