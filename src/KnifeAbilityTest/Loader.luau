@@ -1,9 +1,10 @@
-if workspace.DistributedGameTime < 3 then
-	task.wait(3 - workspace.DistributedGameTime)
+repeat task.wait() until game:IsLoaded()
+if workspace.DistributedGameTime < 2.9 then
+	task.wait(2.9 - workspace.DistributedGameTime)
 end
 
 local OldFolder, Folder = "NikoletoScripts/KAT.lol/", "NikoletoScripts/PhantomWare/KnifeAbilityTest/"
-for _,Path in {"NikoletoScripts", "NikoletoScripts/PhantomWare", Folder, Folder .. "Settings", Folder .. "Themes", Folder .. "Cache"} do
+for _,Path in ipairs({"NikoletoScripts", "NikoletoScripts/PhantomWare", Folder, Folder .. "Settings", Folder .. "Themes", Folder .. "Cache"}) do
 	if not isfolder(Path) then
 		makefolder(Path)
 	end
