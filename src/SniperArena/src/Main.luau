@@ -537,6 +537,7 @@ function PlayersModule:Init()
 	end
 end
 
+local BulletTracersRaycastParams = RaycastParams.new()
 VisibilityModule.Params = RaycastParams.new()
 VisibilityModule.Params.RespectCanCollide = false
 VisibilityModule.Params.FilterDescendantsInstances = {Camera}
@@ -1137,32 +1138,29 @@ function FXModule:Init()
 
 	ns__hooktablefunction(CombatComponents.Shootable, "BroadcastShooted", function(Original, self, Payload, ...)
 		if Visuals.Combat_LocalBulletTracers and self:GetHolderEntity() == LocalEntity and type(Payload) == "table" and type(Payload.Bullets) == "table" then
-			local Start = Payload.Start
-			local RayParams = RaycastParams.new()
-			RayParams.CollisionGroup = Payload.Collision or Constant.CollisionGroup.Default
-			RayParams.RespectCanCollide = false
+			BulletTracersRaycastParams.CollisionGroup = Payload.Collision or Constant.CollisionGroup.Default
+			BulletTracersRaycastParams.RespectCanCollide = false
 			local Filter = {}
+
 			local WorkspaceRoot = LocalEntity:GetWorkspaceRoot()
 			if WorkspaceRoot then
 				table.insert(Filter, WorkspaceRoot)
 			end
+
 			if LocalCharacter then
 				table.insert(Filter, LocalCharacter)
 			end
-			table.insert(Filter, Camera)
-			RayParams.FilterDescendantsInstances = Filter
 
-			local Muzzles = (Settings.IsFirstPersonCamera() and Payload.CustomFPStart or Payload.CustomStart) or Payload.CustomFPStart or Payload.CustomStart
+			table.insert(Filter, Camera)
+			BulletTracersRaycastParams.FilterDescendantsInstances = Filter
+
+			local Start, Muzzles = Payload.Start, (Settings.IsFirstPersonCamera() and Payload.CustomFPStart or Payload.CustomStart) or Payload.CustomFPStart or Payload.CustomStart
 			for Index, Bullet in ipairs(Payload.Bullets) do
 				local Direction = Bullet.Direction
 				if typeof(Direction) == "Vector3" then
-					local From = Start
-					if Muzzles and Muzzles[1] then
-						From = Muzzles[(Index - 1) % #Muzzles + 1] or Start
-					end
 					local MaxDistance = Bullet.Distance or GameConfig.Combat.BulletMaxDistance
-					local Hit = workspace:Raycast(Start, Direction * MaxDistance, RayParams)
-					table.insert(FXModule.Queue, {Kind = "Shot", From = From, To = Hit and Hit.Position or Start + Direction * MaxDistance, Prefix = "Combat_LocalBullet"})
+					local Hit = workspace:Raycast(Start, Direction * MaxDistance, BulletTracersRaycastParams)
+					table.insert(FXModule.Queue, {Kind = "Shot", From = (Muzzles and Muzzles[1]) and Muzzles[(Index - 1) % #Muzzles + 1] or Start, To = Hit and Hit.Position or Start + Direction * MaxDistance, Prefix = "Combat_LocalBullet"})
 				end
 			end
 		end
