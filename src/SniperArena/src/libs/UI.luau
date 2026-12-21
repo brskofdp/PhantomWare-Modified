@@ -53,7 +53,6 @@ local function IsPointInside(Instance, Position)
     return Position.X >= AbsolutePosition.X and Position.X <= AbsolutePosition.X + AbsoluteSize.X and Position.Y >= AbsolutePosition.Y and Position.Y <= AbsolutePosition.Y + AbsoluteSize.Y
 end
 
--- Mouse activates on press; touch taps activate on release so swipes scroll instead of pressing.
 local function OnClick(Instance, Callback)
     Instance.Active = true
     Instance.InputBegan:Connect(function(Input)
@@ -390,8 +389,6 @@ function Library:MakeDraggable(Instance, Cutoff)
                 Instance.Position = UDim2.fromOffset(X + Size.X * Anchor.X, Y + Size.Y * Anchor.Y)
             end
         end
-
-        SetPosition()
 
         local IsTouch = Input.UserInputType == Enum.UserInputType.Touch
         local Moved, Ended
@@ -1560,7 +1557,6 @@ do
             elseif Input.UserInputType == Enum.UserInputType.MouseButton2 then
                 OpenModeSelect()
             elseif Input.UserInputType == Enum.UserInputType.Touch then
-                -- Tap binds (or clears) the key; hold opens the mode list in place of right-click.
                 local StartPosition = Input.Position
                 local Finished = false
                 local Ended
