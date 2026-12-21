@@ -1135,14 +1135,46 @@ function FXModule:Init()
 		end
 	end)
 
+	ns__hooktablefunction(CombatComponents.Shootable, "BroadcastShooted", function(Original, self, Payload, ...)
+		if Visuals.Combat_LocalBulletTracers and self:GetHolderEntity() == LocalEntity and type(Payload) == "table" and type(Payload.Bullets) == "table" then
+			local Start = Payload.Start
+			local RayParams = RaycastParams.new()
+			RayParams.CollisionGroup = Payload.Collision or Constant.CollisionGroup.Default
+			RayParams.RespectCanCollide = false
+			local Filter = {}
+			local WorkspaceRoot = LocalEntity:GetWorkspaceRoot()
+			if WorkspaceRoot then
+				table.insert(Filter, WorkspaceRoot)
+			end
+			if LocalCharacter then
+				table.insert(Filter, LocalCharacter)
+			end
+			table.insert(Filter, Camera)
+			RayParams.FilterDescendantsInstances = Filter
+
+			local Muzzles = (Settings.IsFirstPersonCamera() and Payload.CustomFPStart or Payload.CustomStart) or Payload.CustomFPStart or Payload.CustomStart
+			for Index, Bullet in ipairs(Payload.Bullets) do
+				local Direction = Bullet.Direction
+				if typeof(Direction) == "Vector3" then
+					local From = Start
+					if Muzzles and Muzzles[1] then
+						From = Muzzles[(Index - 1) % #Muzzles + 1] or Start
+					end
+					local MaxDistance = Bullet.Distance or GameConfig.Combat.BulletMaxDistance
+					local Hit = workspace:Raycast(Start, Direction * MaxDistance, RayParams)
+					table.insert(FXModule.Queue, {Kind = "Shot", From = From, To = Hit and Hit.Position or Start + Direction * MaxDistance, Prefix = "Combat_LocalBullet"})
+				end
+			end
+		end
+		return Original(self, Payload, ...)
+	end)
+
 	ns__hooktablefunction(VisualComponents.Bullet, "SpawnBullet", function(Original, self, Time, Start, Origin, Stop, Args, Hit, Params)
 		local Entity = self.Entity
-		if Entity then
-			local Local = Entity == LocalEntity
-			local Prefix = Local and "Combat_LocalBullet" or LocalEntity:IsFriendly(Entity) and "Combat_TeamBullet" or "Combat_EnemyBullet"
+		if Entity and Entity ~= LocalEntity then
+			local Prefix = LocalEntity:IsFriendly(Entity) and "Combat_TeamBullet" or "Combat_EnemyBullet"
 			if Visuals[Prefix .. "Tracers"] then
-				local From = Local and self.Muzzle and self.Muzzle:GetMuzzlePos() or Origin
-				table.insert(FXModule.Queue, {Kind = "Shot", From = From, To = Stop, Prefix = Prefix})
+				table.insert(FXModule.Queue, {Kind = "Shot", From = Origin, To = Stop, Prefix = Prefix})
 			end
 		end
 		return Original(self, Time, Start, Origin, Stop, Args, Hit, Params)
