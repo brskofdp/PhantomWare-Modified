@@ -7,11 +7,6 @@ local function GetFunction(Function)
     return typeof(Function) == "function" and Function
 end
 
-if not Drawing then
-	game:GetService("Players").LocalPlayer:Kick("Exploit not supported.\nReason: Drawing Library is missing.")
-    return
-end
-
 local ConnectionManager = (function()
 	local ConnectionManager = {Connections = {}}
 
@@ -41,7 +36,6 @@ local ConnectionManager = (function()
 
 	return ConnectionManager
 end)()
-
 
 local ServiceManager = setmetatable({}, {
     __index = function(self, Name)
