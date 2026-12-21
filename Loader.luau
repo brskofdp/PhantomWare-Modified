@@ -122,14 +122,12 @@ local GameData = {
         Name = "Sniper Arena",
         ShortName = "SA",
         ImageAsset = Assets.SniperArena,
-        ComingSoon = true,
-        ComingSoonImage = Assets.ComingSoon,
         Status = "[ Undetected ]",
         StatusColor = Colors.Green,
-        Date = "1/1/2026",
-        ChangelogNote = "Unreleased.",
+        Date = "12/21/2026",
+        ChangelogNote = "Finally released, more details in the server.",
         Changelog = {
-            --
+            {"+", "Release."}
         }
     },
 
