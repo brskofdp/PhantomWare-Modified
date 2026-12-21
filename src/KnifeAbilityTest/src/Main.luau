@@ -3921,6 +3921,7 @@ local function Unload()
 			Toggles[Flag]:SetValue(false)
 		end
 	end
+
 	UI.Unload()
 	Running = false
 
@@ -3989,6 +3990,7 @@ SettingsTab:AddButton({
 		NikoletoScripts.LoadScript("Loader.luau", "Main.luau")
 	end
 })
+
 SettingsTab:AddButton({
 	Text = "Unload Script",
 	Func = function()
