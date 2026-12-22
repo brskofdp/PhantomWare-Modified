@@ -1559,6 +1559,23 @@ function ESPPreviewModule:UpdateChams()
 	Highlight.DepthMode = Visuals.ESPVisuals_HighlightChamOccluded and Enum.HighlightDepthMode.Occluded or Enum.HighlightDepthMode.AlwaysOnTop
 end
 
+function ESPPreviewModule:IsShown()
+	local Object = self.Viewport
+	local Root = Library and Library.ScreenGui
+	if not Object or not Root then
+		return false
+	end
+
+	while Object and Object ~= Root do
+		if Object:IsA("GuiObject") and not Object.Visible then
+			return false
+		end
+		Object = Object.Parent
+	end
+
+	return Object == Root and Root.Enabled
+end
+
 function ESPPreviewModule:Project(World)
 	local ViewCamera = self.ViewCamera
 	local Relative = ViewCamera.CFrame:PointToObjectSpace(World)
@@ -1761,7 +1778,7 @@ function ESPPreviewModule:Update(DeltaTime)
 	Viewport.BackgroundColor3 = Library.BackgroundColor
 	Viewport.BorderColor3 = Library.OutlineColor
 
-	if not (Library.Toggled and Viewport.Visible and Viewport.AbsoluteSize.X > 1) then
+	if not (Library.Toggled and self:IsShown() and Viewport.AbsoluteSize.X > 1) then
 		return
 	end
 
