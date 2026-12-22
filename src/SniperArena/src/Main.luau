@@ -20,6 +20,7 @@ local Lighting = game:GetService("Lighting")
 local CoreGui = Protected[game:GetService("CoreGui")]
 local Players = game:GetService("Players")
 local Debris = game:GetService("Debris")
+local HttpService = game:GetService("HttpService")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
@@ -105,6 +106,44 @@ local function ns__rebrand(Source)
 		'	if Handler then Handler(Value) end',
 		'end})'
 	}, "\n"), 1)
+
+	Source = Source:gsub('Slider%(HitParticlesMenu, "Combat_HitParticleSize", "Size", 0%.5, 3, 1, {Suffix = "x"}%)', table.concat({
+		'Slider(HitParticlesMenu, "Combat_HitParticleSize", "Size", 0.5, 3, 1, {Suffix = "x"})',
+		'local ns__KillEffectMenu = Toggle(Combat, "Combat_KillEffect", "Kill Effect"):AddSettingsMenu("Kill Effect Settings")',
+		'Dropdown(ns__KillEffectMenu, "Combat_KillEffectHit", "Body Shot", {"None", "Particles", "Sparkles", "Sparks", "Snow", "Music"})',
+		'Dropdown(ns__KillEffectMenu, "Combat_KillEffectHeadshot", "Headshot", {"None", "Particles", "Sparkles", "Sparks", "Snow", "Music"})',
+		'Dropdown(ns__KillEffectMenu, "Combat_KillEffectKill", "Kill", {"None", "Particles", "Sparkles", "Sparks", "Snow", "Music"})',
+		'Slider(ns__KillEffectMenu, "Combat_KillEffectScale", "Scale", 0.1, 5, 1, {Suffix = "x"})',
+		'Slider(ns__KillEffectMenu, "Combat_KillEffectAmount", "Amount", 0.1, 5, 1, {Suffix = "x"})',
+		'Toggle(ns__KillEffectMenu, "Combat_KillEffectUseColor", "Override Color")',
+		'Color(ns__KillEffectMenu:AddLabel("Effect Color"), "Combat_KillEffectColor")',
+		'local ns__HitSoundMenu = Toggle(Combat, "Combat_HitSound", "Hit Sound"):AddSettingsMenu("Hit Sound Settings")',
+		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundHit", "Body Shot", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
+		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundHeadshot", "Headshot", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
+		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundKill", "Kill", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
+		'Slider(ns__HitSoundMenu, "Combat_HitSoundVolume", "Volume", 0, 3, 2)',
+		'local ns__PulseMenu = Toggle(Combat, "Combat_PulseMarker", "Pulse Hit Marker"):AddSettingsMenu("Pulse Hit Marker Settings")',
+		'Slider(ns__PulseMenu, "Combat_PulseMarkerThickness", "Thickness", 1, 6, 0)',
+		'Slider(ns__PulseMenu, "Combat_PulseMarkerDuration", "Duration", 0.2, 2, 2, {Suffix = "s"})',
+		'Color(ns__PulseMenu:AddLabel("Hit"), "Combat_PulseMarkerHitColor")',
+		'Color(ns__PulseMenu:AddLabel("Headshot"), "Combat_PulseMarkerHeadshotColor")',
+		'Color(ns__PulseMenu:AddLabel("Outline"), "Combat_PulseMarkerOutlineColor")',
+		'local ns__DamageMenu = Toggle(Combat, "Combat_DamageNumbers", "3D Damage Numbers"):AddSettingsMenu("3D Damage Number Settings")',
+		'Slider(ns__DamageMenu, "Combat_DamageNumberLifetime", "Lifetime", 0.3, 3, 1, {Suffix = "s"})',
+		'Slider(ns__DamageMenu, "Combat_DamageNumberSize", "Size", 10, 28, 0)',
+		'Toggle(ns__DamageMenu, "Combat_DamageNumberFloat", "Float Up")',
+		'Color(ns__DamageMenu:AddLabel("Color"), "Combat_DamageNumberColor")',
+		'Color(ns__DamageMenu:AddLabel("Headshot"), "Combat_DamageNumberHeadshotColor")',
+		'Color(ns__DamageMenu:AddLabel("Outline"), "Combat_DamageNumberOutlineColor")',
+		'local ns__HitChamsMenu = Toggle(Combat, "Combat_HitChams", "Hit Chams"):AddSettingsMenu("Hit Cham Settings")',
+		'Slider(ns__HitChamsMenu, "Combat_HitChamsLifetime", "Lifetime", 0.5, 5, 1, {Suffix = "s"})',
+		'Dropdown(ns__HitChamsMenu, "Combat_HitChamsDisappearing", "Disappearing", {"Default", "Fade"})',
+		'Toggle(ns__HitChamsMenu, "Combat_HitChamsBehindWalls", "Behind Walls")',
+		'Toggle(ns__HitChamsMenu, "Combat_HitChamsLastOnly", "Last Shot Only")',
+		'Color(ns__HitChamsMenu:AddLabel("Color"), "Combat_HitChamsColor")'
+	}, "\n"), 1)
+
+	Source = Source:gsub('"Tracer Type", {"Beam", "Wavy Beam"}', '"Tracer Type", {"Beam", "Wavy Beam", "Adornment", "Styled: Default", "Styled: Laser", "Styled: Trail"}')
 
 	return Source
 end
@@ -352,6 +391,43 @@ local Visuals = {
 	Combat_HitParticleEffect = "Snow",
 	Combat_HitParticleAmount = 25,
 	Combat_HitParticleSize = 1,
+
+	Combat_KillEffect = false,
+	Combat_KillEffectHit = "Sparks",
+	Combat_KillEffectHeadshot = "Sparkles",
+	Combat_KillEffectKill = "Particles",
+	Combat_KillEffectUseColor = false,
+	Combat_KillEffectColor = Color3.fromRGB(200, 186, 160),
+	Combat_KillEffectScale = 1,
+	Combat_KillEffectAmount = 1,
+
+	Combat_PulseMarker = false,
+	Combat_PulseMarkerHitColor = Color3.fromRGB(225, 225, 225),
+	Combat_PulseMarkerHeadshotColor = Color3.fromRGB(220, 95, 95),
+	Combat_PulseMarkerOutlineColor = Color3.fromRGB(18, 18, 18),
+	Combat_PulseMarkerThickness = 2,
+	Combat_PulseMarkerDuration = 0.75,
+
+	Combat_DamageNumbers = false,
+	Combat_DamageNumberColor = Color3.fromRGB(245, 245, 245),
+	Combat_DamageNumberHeadshotColor = Color3.fromRGB(255, 96, 96),
+	Combat_DamageNumberOutlineColor = Color3.fromRGB(10, 10, 12),
+	Combat_DamageNumberLifetime = 0.9,
+	Combat_DamageNumberSize = 18,
+	Combat_DamageNumberFloat = true,
+
+	Combat_HitChams = false,
+	Combat_HitChamsColor = Color3.fromRGB(195, 110, 110),
+	Combat_HitChamsLifetime = 1,
+	Combat_HitChamsBehindWalls = true,
+	Combat_HitChamsLastOnly = false,
+	Combat_HitChamsDisappearing = "Default",
+
+	Combat_HitSound = false,
+	Combat_HitSoundHit = "Bubble",
+	Combat_HitSoundHeadshot = "Osu",
+	Combat_HitSoundKill = "Neverlose",
+	Combat_HitSoundVolume = 0.5,
 	Combat_HitParticleLifetime = 1,
 
 	Combat_HitMarkers = false,
@@ -2191,6 +2267,522 @@ function ESPModule:Update()
 	end
 end
 
+local DamageStackRadius = 6
+local DamageRise = 3
+local DamageSpawnLift = 0.35
+local DamageJitter = 0.6
+local DamagePopStart = 1.6
+local DamageHeadshotScale = 1.15
+local MarkerArm = 5
+local MarkerDiagonal = 5
+local MarkerPopDuration = 0.18
+
+local HitFXModule = {Numbers = {}, Chams = {}, LastCham = nil}
+
+function HitFXModule:SpawnDamageNumber(Position, Amount, Headshot)
+	for Index = #self.Numbers, 1, -1 do
+		local Existing = self.Numbers[Index]
+		if (Existing.Base - Position).Magnitude <= DamageStackRadius then
+			Amount += Existing.Amount
+			Headshot = Headshot or Existing.Headshot
+			if Existing.Model then
+				Existing.Model:Destroy()
+			end
+			table.remove(self.Numbers, Index)
+			break
+		end
+	end
+
+	local Base = Position + Vector3.new(
+		(math.random() - 0.5) * DamageJitter,
+		DamageSpawnLift + (math.random() - 0.5) * DamageJitter,
+		(math.random() - 0.5) * DamageJitter
+	)
+
+	local Anchor = Protected[Instance.new("Part")]
+	Anchor.Anchored, Anchor.CanCollide, Anchor.CanQuery, Anchor.CanTouch, Anchor.Transparency = true, false, false, false, 1
+	Anchor.Size = Vector3.one * 0.05
+	Anchor.Position, Anchor.Parent = Base, workspace
+
+	local Billboard = Protected[Instance.new("BillboardGui")]
+	Billboard.AlwaysOnTop, Billboard.LightInfluence = true, 0
+	Billboard.Size = UDim2.fromOffset(200, 60)
+	Billboard.Adornee, Billboard.Parent = Anchor, Anchor
+
+	local Label = Protected[Instance.new("TextLabel")]
+	Label.BackgroundTransparency, Label.BorderSizePixel = 1, 0
+	Label.Size = UDim2.fromScale(1, 1)
+	Label.Font = Enum.Font.GothamBold
+	Label.TextColor3 = Headshot and Visuals.Combat_DamageNumberHeadshotColor or Visuals.Combat_DamageNumberColor
+	Label.TextStrokeColor3, Label.TextStrokeTransparency = Visuals.Combat_DamageNumberOutlineColor, 0.55
+	Label.TextSize = Visuals.Combat_DamageNumberSize
+	Label.Text = string.format("%d", math.floor(Amount + 0.5))
+	Label.Parent = Billboard
+
+	table.insert(self.Numbers, {
+		Model = Anchor,
+		Billboard = Billboard,
+		Label = Label,
+		Base = Base,
+		Amount = Amount,
+		Headshot = Headshot,
+		Rest = Headshot and DamageHeadshotScale or 1,
+		Size = Visuals.Combat_DamageNumberSize,
+		Lifetime = Visuals.Combat_DamageNumberLifetime,
+		Float = Visuals.Combat_DamageNumberFloat,
+		Started = os.clock()
+	})
+end
+
+function HitFXModule:SpawnHitChams(Entry)
+	local Parts = Entry and Entry.Parts
+	if type(Parts) ~= "table" then
+		return
+	end
+
+	if Visuals.Combat_HitChamsLastOnly and self.LastCham then
+		if self.LastCham.Model then
+			self.LastCham.Model:Destroy()
+		end
+		for Index = #self.Chams, 1, -1 do
+			if self.Chams[Index] == self.LastCham then
+				table.remove(self.Chams, Index)
+			end
+		end
+		self.LastCham = nil
+	end
+
+	local Shading = Visuals.Combat_HitChamsBehindWalls and Enum.AdornShading.AlwaysOnTop or Enum.AdornShading.Default
+	local Color = Visuals.Combat_HitChamsColor
+
+	local Model = Protected[Instance.new("Model")]
+	Model.Parent = workspace
+
+	local Adornments = {}
+	for Name, Part in next, Parts do
+		if typeof(Part) == "Instance" and Part:IsA("BasePart") and Part.Transparency < 1 then
+			local Size = Part.Size
+			if Size.Magnitude > 0 then
+				local Clone = Protected[Instance.new("Part")]
+				Clone.Anchored, Clone.CanCollide, Clone.CanQuery, Clone.CanTouch = true, false, false, false
+				Clone.Transparency, Clone.Size, Clone.CFrame = 1, Size, Part.CFrame
+				Clone.Parent = Model
+
+				local Adorn
+				if Name == "Head" then
+					Adorn = Protected[Instance.new("CylinderHandleAdornment")]
+					Adorn.Radius = math.max(Size.X, Size.Z) * 0.5
+					Adorn.Height = Size.Y
+					Adorn.Angle = 360
+					Adorn.CFrame = CFrame.Angles(math.rad(90), 0, 0)
+				else
+					Adorn = Protected[Instance.new("BoxHandleAdornment")]
+					Adorn.Size = Size
+				end
+
+				Adorn.Adornee, Adorn.Color3, Adorn.Shading, Adorn.ZIndex = Clone, Color, Shading, 1
+				Adorn.Transparency = 0
+				Adorn.Parent = Model
+				table.insert(Adornments, Adorn)
+			end
+		end
+	end
+
+	if #Adornments == 0 then
+		Model:Destroy()
+		return
+	end
+
+	local Effect = {
+		Model = Model,
+		Adornments = Adornments,
+		Lifetime = Visuals.Combat_HitChamsLifetime,
+		Fade = Visuals.Combat_HitChamsDisappearing == "Fade",
+		Started = os.clock()
+	}
+	table.insert(self.Chams, Effect)
+	self.LastCham = Effect
+end
+
+function HitFXModule:Update()
+	local Now = os.clock()
+
+	for Index = #self.Numbers, 1, -1 do
+		local Effect = self.Numbers[Index]
+		local Elapsed = Now - Effect.Started
+		if Elapsed >= Effect.Lifetime or not Effect.Model.Parent then
+			Effect.Model:Destroy()
+			table.remove(self.Numbers, Index)
+		else
+			local Alpha = Elapsed / Effect.Lifetime
+
+			local Pop = Effect.Rest
+			if Elapsed < 0.22 then
+				local T = Elapsed / 0.22
+				local Eased = 1 - (1 - T) * (1 - T)
+				Pop = DamagePopStart + (Effect.Rest - DamagePopStart) * Eased
+			end
+			Effect.Label.TextSize = math.max(1, Effect.Size * Pop)
+
+			if Effect.Float then
+				local Lift = DamageRise * (1 - (1 - Alpha) * (1 - Alpha))
+				Effect.Model.Position = Effect.Base + Vector3.new(0, Lift, 0)
+			end
+
+			local Fade = Alpha <= 0.55 and 0 or (Alpha - 0.55) / 0.45
+			Effect.Label.TextTransparency = Fade
+			Effect.Label.TextStrokeTransparency = 0.55 + (1 - 0.55) * Fade
+		end
+	end
+
+	for Index = #self.Chams, 1, -1 do
+		local Effect = self.Chams[Index]
+		local Elapsed = Now - Effect.Started
+		if Elapsed >= Effect.Lifetime or not Effect.Model.Parent then
+			Effect.Model:Destroy()
+			if self.LastCham == Effect then
+				self.LastCham = nil
+			end
+			table.remove(self.Chams, Index)
+		elseif Effect.Fade then
+			local Alpha = Elapsed / Effect.Lifetime
+			for _,Adorn in ipairs(Effect.Adornments) do
+				Adorn.Transparency = Alpha
+			end
+		end
+	end
+end
+
+function HitFXModule:Unload()
+	for _,Effect in ipairs(self.Numbers) do
+		if Effect.Model then
+			Effect.Model:Destroy()
+		end
+	end
+	table.clear(self.Numbers)
+
+	for _,Effect in ipairs(self.Chams) do
+		if Effect.Model then
+			Effect.Model:Destroy()
+		end
+	end
+	table.clear(self.Chams)
+	self.LastCham = nil
+end
+
+local FXAssetRoot = "ns__fx/"
+
+local FXAssetsModule = {Beams = {}, HitEffects = {}, Sounds = {}, BeamNames = {}, HitEffectNames = {}, SoundNames = {}, Loaded = false}
+
+function FXAssetsModule:ReadJSON(Path)
+	if not (isfile and isfile(Path)) then
+		return nil
+	end
+
+	local Ok, Raw = pcall(readfile, Path)
+	if not Ok or type(Raw) ~= "string" then
+		return nil
+	end
+
+	local Decoded
+	Ok, Decoded = pcall(HttpService.JSONDecode, HttpService, Raw)
+	if not Ok or type(Decoded) ~= "table" then
+		return nil
+	end
+	return Decoded
+end
+
+function FXAssetsModule:ResolveTexture(Value)
+	if type(Value) ~= "string" or Value == "" then
+		return nil
+	end
+
+	if Value:find("^rbxasset") or Value:find("^http") then
+		return Value
+	end
+
+	if Value:find("^%d+$") then
+		return "rbxassetid://" .. Value
+	end
+
+	local Path = FXAssetRoot .. "images/" .. Value
+	if isfile and isfile(Path) and getcustomasset then
+		local Ok, Asset = pcall(getcustomasset, Path)
+		if Ok and type(Asset) == "string" then
+			return Asset
+		end
+	end
+	return nil
+end
+
+function FXAssetsModule:Load()
+	if self.Loaded then
+		return
+	end
+	self.Loaded = true
+
+	if not (listfiles and isfolder) then
+		return
+	end
+
+	local Folders = {{"beams", self.Beams, self.BeamNames}, {"hiteffects", self.HitEffects, self.HitEffectNames}}
+	for _,Spec in ipairs(Folders) do
+		local Folder = FXAssetRoot .. Spec[1]
+		if isfolder(Folder) then
+			local Ok, Files = pcall(listfiles, Folder)
+			if Ok and type(Files) == "table" then
+				for _,File in ipairs(Files) do
+					if type(File) == "string" and File:sub(-5):lower() == ".json" then
+						local Manifest = self:ReadJSON(File)
+						if Manifest then
+							local Name = type(Manifest.name) == "string" and Manifest.name or File:match("([^/\\]+)%.json$")
+							if Name then
+								Spec[2][Name] = Manifest
+								table.insert(Spec[3], Name)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local SoundFolder = FXAssetRoot .. "hitsounds"
+	if isfolder(SoundFolder) then
+		local Ok, Files = pcall(listfiles, SoundFolder)
+		if Ok and type(Files) == "table" then
+			for _,File in ipairs(Files) do
+				if type(File) == "string" then
+					local Name, Extension = File:match("([^/\\]+)%.([^%.]+)$")
+					if Name and Extension then
+						Extension = Extension:lower()
+						if Extension == "wav" or Extension == "mp3" or Extension == "ogg" then
+							self.Sounds[Name] = File
+							table.insert(self.SoundNames, Name)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	table.sort(self.BeamNames)
+	table.sort(self.HitEffectNames)
+	table.sort(self.SoundNames)
+end
+
+function FXAssetsModule:PlayHitSound(Name)
+	self:Load()
+
+	local Path = self.Sounds[Name]
+	if not Path or not getcustomasset then
+		return false
+	end
+
+	local Ok, Asset = pcall(getcustomasset, Path)
+	if not Ok or type(Asset) ~= "string" then
+		return false
+	end
+
+	local Sound = Protected[Instance.new("Sound")]
+	Sound.SoundId = Asset
+	Sound.Volume = math.clamp(Visuals.Combat_HitSoundVolume, 0, 10)
+	Sound.Parent = CoreGui
+	Sound:Play()
+
+	Sound.Ended:Once(function()
+		Sound:Destroy()
+	end)
+	Debris:AddItem(Sound, 10)
+	return true
+end
+
+local function ns__BuildNumberSequence(Keypoints, Fallback, Scale)
+	Scale = Scale or 1
+	if type(Keypoints) ~= "table" or #Keypoints == 0 then
+		return NumberSequence.new(Fallback * Scale)
+	end
+
+	local Points = {}
+	for _,Point in ipairs(Keypoints) do
+		if type(Point) == "table" then
+			local Time = tonumber(Point[1]) or 0
+			local Value = tonumber(Point[2]) or 0
+			table.insert(Points, NumberSequenceKeypoint.new(math.clamp(Time, 0, 1), Value * Scale))
+		end
+	end
+
+	if #Points < 2 then
+		return NumberSequence.new(Fallback * Scale)
+	end
+
+	table.sort(Points, function(Left, Right)
+		return Left.Time < Right.Time
+	end)
+	return NumberSequence.new(Points)
+end
+
+local function ns__BuildColorSequence(Keypoints)
+	if type(Keypoints) ~= "table" or #Keypoints < 2 then
+		return nil
+	end
+
+	local Points = {}
+	for _,Point in ipairs(Keypoints) do
+		if type(Point) == "table" then
+			local Time = tonumber(Point[1]) or 0
+			local R = tonumber(Point[2]) or 0
+			local G = tonumber(Point[3]) or 0
+			local B = tonumber(Point[4]) or 0
+			table.insert(Points, ColorSequenceKeypoint.new(math.clamp(Time, 0, 1), Color3.new(R, G, B)))
+		end
+	end
+
+	if #Points < 2 then
+		return nil
+	end
+
+	table.sort(Points, function(Left, Right)
+		return Left.Time < Right.Time
+	end)
+	return ColorSequence.new(Points)
+end
+
+local function ns__BuildNumberRange(Range, Fallback)
+	if type(Range) ~= "table" then
+		return NumberRange.new(Fallback)
+	end
+
+	local Min = tonumber(Range[1]) or Fallback
+	local Max = tonumber(Range[2]) or Min
+	if Max < Min then
+		Min, Max = Max, Min
+	end
+	return NumberRange.new(Min, Max)
+end
+
+local function ns__EnumOrNil(EnumType, Name)
+	if type(Name) ~= "string" then
+		return nil
+	end
+
+	for _,Item in ipairs(EnumType:GetEnumItems()) do
+		if Item.Name == Name then
+			return Item
+		end
+	end
+	return nil
+end
+
+local function ns__ApplyParticle(Emitter, Spec, Color, Scale)
+	local Texture = FXAssetsModule:ResolveTexture(Spec.texture)
+	if Texture then
+		Emitter.Texture = Texture
+	end
+
+	Emitter.Color = Color or ns__BuildColorSequence(Spec.color) or ColorSequence.new(Color3.new(1, 1, 1))
+	Emitter.Transparency = ns__BuildNumberSequence(Spec.transparency, 0)
+	Emitter.Size = ns__BuildNumberSequence(Spec.size, 1, Scale)
+
+	if Spec.squash then
+		Emitter.Squash = ns__BuildNumberSequence(Spec.squash, 0)
+	end
+
+	Emitter.Lifetime = ns__BuildNumberRange(Spec.lifetime, 1)
+	Emitter.Speed = ns__BuildNumberRange(Spec.speed, 5)
+	Emitter.RotSpeed = ns__BuildNumberRange(Spec.rotSpeed, 0)
+	Emitter.Rotation = ns__BuildNumberRange(Spec.rotation, 0)
+
+	if type(Spec.spreadAngle) == "table" then
+		Emitter.SpreadAngle = Vector2.new(tonumber(Spec.spreadAngle[1]) or 0, tonumber(Spec.spreadAngle[2]) or 0)
+	end
+
+	if type(Spec.acceleration) == "table" then
+		Emitter.Acceleration = Vector3.new(tonumber(Spec.acceleration[1]) or 0, tonumber(Spec.acceleration[2]) or 0, tonumber(Spec.acceleration[3]) or 0)
+	end
+
+	local Numbers = {
+		{"brightness", "Brightness"}, {"lightEmission", "LightEmission"}, {"lightInfluence", "LightInfluence"},
+		{"drag", "Drag"}, {"zOffset", "ZOffset"}, {"timeScale", "TimeScale"}, {"velocityInheritance", "VelocityInheritance"}
+	}
+	for _,Pair in ipairs(Numbers) do
+		if type(Spec[Pair[1]]) == "number" then
+			Emitter[Pair[2]] = Spec[Pair[1]]
+		end
+	end
+
+	if type(Spec.lockedToPart) == "boolean" then
+		Emitter.LockedToPart = Spec.lockedToPart
+	end
+
+	local Enums = {
+		{Enum.ParticleEmitterShape, "shape", "Shape"},
+		{Enum.ParticleOrientation, "orientation", "Orientation"},
+		{Enum.NormalId, "emissionDirection", "EmissionDirection"},
+		{Enum.ParticleFlipbookLayout, "flipbookLayout", "FlipbookLayout"},
+		{Enum.ParticleFlipbookMode, "flipbookMode", "FlipbookMode"}
+	}
+	for _,Entry in ipairs(Enums) do
+		local Item = ns__EnumOrNil(Entry[1], Spec[Entry[2]])
+		if Item then
+			Emitter[Entry[3]] = Item
+		end
+	end
+
+	if type(Spec.flipbookFramerate) == "table" then
+		Emitter.FlipbookFramerate = ns__BuildNumberRange(Spec.flipbookFramerate, 1)
+	end
+
+	if type(Spec.flipbookStartRandom) == "boolean" then
+		Emitter.FlipbookStartRandom = Spec.flipbookStartRandom
+	end
+
+	if type(Spec.flipbookBlendFrames) == "boolean" then
+		Emitter.FlipbookBlendFrames = Spec.flipbookBlendFrames
+	end
+
+	Emitter.Rate = 0
+	Emitter.Enabled = false
+end
+
+local function ns__SpawnHitEffect(Position, ManifestName)
+	FXAssetsModule:Load()
+
+	local Manifest = FXAssetsModule.HitEffects[ManifestName]
+	if not Manifest or type(Manifest.particles) ~= "table" or #Manifest.particles == 0 then
+		return false
+	end
+
+	local Anchor = Protected[Instance.new("Part")]
+	Anchor.Anchored, Anchor.CanCollide, Anchor.CanQuery, Anchor.CanTouch, Anchor.Transparency = true, false, false, false, 1
+	Anchor.Size = Vector3.one * 0.05
+	Anchor.Position, Anchor.Parent = Position, workspace
+
+	local Color = Visuals.Combat_KillEffectUseColor and ColorSequence.new(Visuals.Combat_KillEffectColor) or nil
+	local Scale = math.clamp(Visuals.Combat_KillEffectScale, 0.1, 5)
+	local Multiplier = math.clamp(Visuals.Combat_KillEffectAmount, 0.1, 5)
+	local Longest = 0
+
+	for _,Spec in ipairs(Manifest.particles) do
+		if type(Spec) == "table" then
+			local Emitter = Protected[Instance.new("ParticleEmitter")]
+			ns__ApplyParticle(Emitter, Spec, Color, Scale)
+			Emitter.Parent = Anchor
+
+			local Count = math.max(1, math.floor((tonumber(Spec.emitCount) or 30) * Multiplier))
+			Emitter:Emit(Count)
+
+			local Life = Emitter.Lifetime.Max
+			if Life > Longest then
+				Longest = Life
+			end
+		end
+	end
+
+	Debris:AddItem(Anchor, Longest + 0.5)
+	return true
+end
+
 local ParticleEffects = {
 	Snow = {
 		Lifetime = NumberRange.new(0.3, 0.6),
@@ -2225,10 +2817,10 @@ function FXModule:Init()
 	EntityService.Entity.Event.Damaged:Connect(function(Damager, Victim,_,Damage, Args)
 		if Damager == LocalEntity then
 			local Entry = PlayersModule.EntityCache[Victim]
-			if Entry and (Visuals.Combat_HitMarkers or Visuals.Combat_HitParticles or Visuals.HitLogs_Enabled) then
+			if Entry and (Visuals.Combat_HitMarkers or Visuals.Combat_HitParticles or Visuals.Combat_KillEffect or Visuals.Combat_PulseMarker or Visuals.Combat_DamageNumbers or Visuals.Combat_HitChams or Visuals.Combat_HitSound or Visuals.HitLogs_Enabled) then
 				local Part = Args and Args.Headshot and Entry.Head or Entry.Body or Entry.Root or Entry.Head
 				if Part then
-					table.insert(FXModule.Queue, {Kind = "Hit", Name = Entry.Model.Name, Damage = Damage, Part = Args and Args.Headshot and "Head" or "Body", Position = Part.Position})
+					table.insert(FXModule.Queue, {Kind = "Hit", Name = Entry.Model.Name, Damage = Damage, Part = Args and Args.Headshot and "Head" or "Body", Position = Part.Position, Headshot = (Args and Args.Headshot) and true or false, Lethal = (tonumber(Victim.Health) or 1) <= 0, Damage = Damage, Entry = Entry})
 				end
 			end
 		end
@@ -2287,22 +2879,85 @@ function FXModule:Update()
 				Anchor.Anchored, Anchor.CanCollide, Anchor.CanTouch, Anchor.CanQuery, Anchor.Transparency = true, false, false, false, 1
 				Anchor.Size, Anchor.CFrame, Anchor.Parent = Vector3.one * 0.01, CFrame.identity, workspace
 
-				local From, To = Protected[Instance.new("Attachment")], Protected[Instance.new("Attachment")]
-				From.Position, To.Position = Event.From, Event.To
-				From.Parent, To.Parent = Anchor, Anchor
-
-				local Beam = Protected[Instance.new("Beam")]
-				Beam.Attachment0, Beam.Attachment1, Beam.FaceCamera = From, To, true
-				Beam.TextureMode, Beam.TextureLength, Beam.LightEmission = Enum.TextureMode.Wrap, 30, 1
-
-				local Wavy = Visuals[Prefix .. "TracerType"] == "Wavy Beam"
-				local Width = Visuals[Prefix .. "TracerThickness"] * (Wavy and 1 or 0.05)
+				local Style = Visuals[Prefix .. "TracerType"]
 				local Opacity = Visuals[Prefix .. "TracerAlpha"]
-				Beam.Texture = Wavy and "rbxassetid://446111271" or ""
-				Beam.Width0, Beam.Width1 = Width, Width
-				Beam.Color, Beam.Transparency = ColorSequence.new(Visuals[Prefix .. "TracerColor"]), NumberSequence.new(1 - Opacity)
-				Beam.Parent = Anchor
-				table.insert(Effects, {Kind = "Tracer", Model = Anchor, Beam = Beam, Width = Width, Opacity = Opacity, FadeMode = Visuals[Prefix .. "TracerFadeMode"], Duration = Visuals[Prefix .. "TracerDuration"], Started = os.clock()})
+				local TracerColor = Visuals[Prefix .. "TracerColor"]
+				local FadeMode = Visuals[Prefix .. "TracerFadeMode"]
+				local Duration = Visuals[Prefix .. "TracerDuration"]
+				local Thickness = Visuals[Prefix .. "TracerThickness"]
+
+				FXAssetsModule:Load()
+				local StyleName = Style:match("^Styled: (.+)$")
+				local Manifest = StyleName and FXAssetsModule.Beams[StyleName]
+
+				if Style == "Adornment" then
+					local Offset = Event.To - Event.From
+					local Length = Offset.Magnitude
+					if Length < 0.01 then
+						Anchor:Destroy()
+					else
+						Anchor.CFrame = CFrame.lookAt(Event.From + Offset * 0.5, Event.To)
+
+						local Girth = Thickness * 0.02
+						local Adorn = Protected[Instance.new("BoxHandleAdornment")]
+						Adorn.Adornee, Adorn.AlwaysOnTop, Adorn.ZIndex = Anchor, true, 0
+						Adorn.Color3 = Color3.new(math.min(TracerColor.R * 10, 1), math.min(TracerColor.G * 10, 1), math.min(TracerColor.B * 10, 1))
+						Adorn.Transparency = 1 - Opacity
+						Adorn.Size = Vector3.new(Girth, Girth, Length)
+						Adorn.Parent = Anchor
+
+						table.insert(Effects, {Kind = "Adorn", Model = Anchor, Adorn = Adorn, Width = Girth, Length = Length, Opacity = Opacity, FadeMode = FadeMode, Duration = Duration, Started = os.clock()})
+					end
+				else
+					local From, To = Protected[Instance.new("Attachment")], Protected[Instance.new("Attachment")]
+					From.Position, To.Position = Event.From, Event.To
+					From.Parent, To.Parent = Anchor, Anchor
+
+					local Beam = Protected[Instance.new("Beam")]
+					Beam.Attachment0, Beam.Attachment1, Beam.FaceCamera = From, To, true
+					Beam.TextureMode, Beam.TextureLength, Beam.LightEmission = Enum.TextureMode.Wrap, 30, 1
+
+					local Wavy = Style == "Wavy Beam"
+					local Width = Thickness * (Wavy and 1 or 0.05)
+					local Width1 = Width
+					Beam.Texture = Wavy and "rbxassetid://446111271" or ""
+
+					if Manifest then
+						local Texture = FXAssetsModule:ResolveTexture(Manifest.texture)
+						if Texture then
+							Beam.Texture = Texture
+						end
+
+						local Mode = ns__EnumOrNil(Enum.TextureMode, Manifest.textureMode)
+						if Mode then
+							Beam.TextureMode = Mode
+						end
+
+						local Scalars = {
+							{"textureLength", "TextureLength"}, {"textureSpeed", "TextureSpeed"},
+							{"lightEmission", "LightEmission"}, {"lightInfluence", "LightInfluence"},
+							{"curveSize0", "CurveSize0"}, {"curveSize1", "CurveSize1"}, {"zOffset", "ZOffset"}
+						}
+						for _,Pair in ipairs(Scalars) do
+							if type(Manifest[Pair[1]]) == "number" then
+								Beam[Pair[2]] = Manifest[Pair[1]]
+							end
+						end
+
+						if type(Manifest.faceCamera) == "boolean" then
+							Beam.FaceCamera = Manifest.faceCamera
+						end
+
+						local Base = Thickness * 0.2
+						Width = (tonumber(Manifest.width0) or 0.25) * Base
+						Width1 = (tonumber(Manifest.width1) or 0.55) * Base
+					end
+
+					Beam.Width0, Beam.Width1 = Width, Width1
+					Beam.Color, Beam.Transparency = ColorSequence.new(TracerColor), NumberSequence.new(1 - Opacity)
+					Beam.Parent = Anchor
+					table.insert(Effects, {Kind = "Tracer", Model = Anchor, Beam = Beam, Width = Width, Width1 = Width1, Opacity = Opacity, Pop = true, FadeMode = FadeMode, Duration = Duration, Started = os.clock()})
+				end
 			end
 		elseif Event.Kind == "Hit" then
 			if Visuals.HitLogs_Enabled then
@@ -2324,6 +2979,32 @@ function FXModule:Update()
 
 			if Visuals.Combat_HitMarkers then
 				table.insert(Effects, {Kind = "Marker", Position = Event.Position, Duration = Visuals.Combat_HitMarkerDuration, Started = os.clock()})
+			end
+
+			if Visuals.Combat_HitSound then
+				local Choice = Event.Lethal and Visuals.Combat_HitSoundKill or Event.Headshot and Visuals.Combat_HitSoundHeadshot or Visuals.Combat_HitSoundHit
+				if Choice and Choice ~= "None" then
+					FXAssetsModule:PlayHitSound(Choice)
+				end
+			end
+
+			if Visuals.Combat_PulseMarker then
+				table.insert(Effects, {Kind = "Pulse", Headshot = Event.Headshot, Duration = Visuals.Combat_PulseMarkerDuration, Started = os.clock()})
+			end
+
+			if Visuals.Combat_DamageNumbers then
+				HitFXModule:SpawnDamageNumber(Event.Position, tonumber(Event.Damage) or 0, Event.Headshot)
+			end
+
+			if Visuals.Combat_HitChams then
+				HitFXModule:SpawnHitChams(Event.Entry)
+			end
+
+			if Visuals.Combat_KillEffect then
+				local Choice = Event.Lethal and Visuals.Combat_KillEffectKill or Event.Headshot and Visuals.Combat_KillEffectHeadshot or Visuals.Combat_KillEffectHit
+				if Choice and Choice ~= "None" then
+					ns__SpawnHitEffect(Event.Position, Choice)
+				end
 			end
 
 			if Visuals.Combat_HitParticles then
@@ -2366,10 +3047,61 @@ function FXModule:Update()
 			end
 			table.remove(Effects, Index)
 		elseif Effect.Kind == "Tracer" then
+			local Pop = 1
+			if Effect.Pop and Elapsed < 0.08 then
+				local T = Elapsed / 0.08
+				local Eased = T * T * (3 - 2 * T)
+				Pop = 1.7 + (1 - 1.7) * Eased
+			end
+
 			if Effect.FadeMode == "Width" then
-				Effect.Beam.Width0, Effect.Beam.Width1 = Effect.Width * (1 - Alpha), Effect.Width * (1 - Alpha)
+				local Scale = Pop * (1 - Alpha)
+				Effect.Beam.Width0, Effect.Beam.Width1 = Effect.Width * Scale, (Effect.Width1 or Effect.Width) * Scale
 			else
+				Effect.Beam.Width0, Effect.Beam.Width1 = Effect.Width * Pop, (Effect.Width1 or Effect.Width) * Pop
 				Effect.Beam.Transparency = NumberSequence.new(1 - Effect.Opacity * (1 - Alpha))
+			end
+		elseif Effect.Kind == "Adorn" then
+			if Effect.FadeMode == "Width" then
+				local Girth = Effect.Width * (1 - Alpha)
+				Effect.Adorn.Size = Vector3.new(Girth, Girth, Effect.Length)
+			else
+				Effect.Adorn.Transparency = 1 - Effect.Opacity * (1 - Alpha)
+			end
+		elseif Effect.Kind == "Pulse" then
+			local Scale
+			if Elapsed < MarkerPopDuration then
+				local T = Elapsed / MarkerPopDuration
+				Scale = 1 - 0.68 * math.exp(-5.5 * T) * math.cos(7.5 * T)
+			else
+				local T = math.min((Elapsed - MarkerPopDuration) / math.max(Effect.Duration - MarkerPopDuration, 0.01), 1)
+				local Eased = T * T * (3 - 2 * T)
+				Scale = 1 + (1.52 - 1) * Eased
+			end
+
+			local Opacity = 1
+			if Elapsed > MarkerPopDuration then
+				local T = (Elapsed - MarkerPopDuration) / math.max(Effect.Duration - MarkerPopDuration, 0.01)
+				Opacity = math.clamp(1 - T * T * (3 - 2 * T), 0, 1)
+			end
+
+			if Opacity > 0 then
+				local Center = Vector2.new(Camera.ViewportSize.X * 0.5, Camera.ViewportSize.Y * 0.5)
+				local Color = Effect.Headshot and Visuals.Combat_PulseMarkerHeadshotColor or Visuals.Combat_PulseMarkerHitColor
+				local Thickness = Visuals.Combat_PulseMarkerThickness
+				local Outline = Visuals.Combat_PulseMarkerOutlineColor
+				local Reach = MarkerDiagonal * Scale
+				local Arm = MarkerArm * Scale * 0.5
+
+				for X = -1, 1, 2 do
+					for Y = -1, 1, 2 do
+						local Axis = Vector2.new(X, Y).Unit
+						local Mid = Center + Vector2.new(X, Y) * Reach
+						local From, To = Mid - Axis * Arm, Mid + Axis * Arm
+						ImDrawing.Line(From, To, Outline, Thickness + 2, Opacity)
+						ImDrawing.Line(From, To, Color, Thickness, Opacity)
+					end
+				end
 			end
 		elseif Effect.Kind == "Marker" then
 			local Screen, OnScreen = Camera:WorldToViewportPoint(Effect.Position)
@@ -3499,6 +4231,7 @@ task.spawn(function()
 		WorldTabModule:Unload()
 		UIBackdropModule:Unload()
 		ESPPreviewModule:Unload()
+		HitFXModule:Unload()
 	end
 
 	task.spawn(function()
@@ -3560,6 +4293,7 @@ task.spawn(function()
 		AimbotModule:Update(DeltaTime)
 		ESPModule:Update()
 		ESPPreviewModule:Update(DeltaTime)
+		HitFXModule:Update()
 		FXModule:Update()
 		ImDrawing.EndFrame()
 
