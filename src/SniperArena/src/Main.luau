@@ -15,6 +15,18 @@ local Protected = setmetatable({clonerefFunction = cloneref or clone_ref or clon
     return if Success and Result then Result else Object
 end})
 
+if type(cleardrawcache) == "function" then
+    pcall(cleardrawcache)
+end
+
+pcall(function()
+    for _,Object in ipairs(game:GetService("CoreGui"):GetChildren()) do
+        if Object:IsA("Highlight") and (Object.Name == "ns__Cham" or Object.Name == "Highlight") then
+            Object:Destroy()
+        end
+    end
+end)
+
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 local CoreGui = Protected[game:GetService("CoreGui")]
@@ -1630,7 +1642,7 @@ function ESPPreviewModule:Frame()
 
 	local FitHeight = (Size.Y * 0.5) / math.max(HalfVertical, 0.01)
 	local FitWidth = (Size.X * 0.5) / math.max(HalfHorizontal, 0.01)
-	self.Radius = math.max(FitHeight, FitWidth, 2) * 1.16
+	self.Radius = math.max(FitHeight, FitWidth, 2) * 1.3
 end
 
 function ESPPreviewModule:UpdateChams()
@@ -4283,6 +4295,7 @@ task.spawn(function()
 						Highlight:Destroy()
 					end
 					Highlight = Protected[Instance.new("Highlight")]
+					Highlight.Name = "ns__Cham"
 					Highlight.Adornee = Model
 					Highlight.Parent = CoreGui
 					Highlights[Entry] = Highlight
