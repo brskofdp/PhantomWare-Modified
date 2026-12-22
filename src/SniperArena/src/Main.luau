@@ -2358,9 +2358,10 @@ function HitFXModule:SpawnHitChams(Entry)
 	local Model = Protected[Instance.new("Model")]
 	Model.Parent = workspace
 
+	local Head = Entry.Head
 	local Adornments = {}
-	for Name, Part in next, Parts do
-		if typeof(Part) == "Instance" and Part:IsA("BasePart") and Part.Transparency < 1 then
+	for _,Part in ipairs(Parts) do
+		if typeof(Part) == "Instance" and Part:IsA("BasePart") then
 			local Size = Part.Size
 			if Size.Magnitude > 0 then
 				local Clone = Protected[Instance.new("Part")]
@@ -2369,7 +2370,7 @@ function HitFXModule:SpawnHitChams(Entry)
 				Clone.Parent = Model
 
 				local Adorn
-				if Name == "Head" then
+				if Part == Head then
 					Adorn = Protected[Instance.new("CylinderHandleAdornment")]
 					Adorn.Radius = math.max(Size.X, Size.Z) * 0.5
 					Adorn.Height = Size.Y
