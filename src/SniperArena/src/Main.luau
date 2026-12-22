@@ -117,11 +117,6 @@ local function ns__rebrand(Source)
 		'Slider(ns__KillEffectMenu, "Combat_KillEffectAmount", "Amount", 0.1, 5, 1, {Suffix = "x"})',
 		'Toggle(ns__KillEffectMenu, "Combat_KillEffectUseColor", "Override Color")',
 		'Color(ns__KillEffectMenu:AddLabel("Effect Color"), "Combat_KillEffectColor")',
-		'local ns__HitSoundMenu = Toggle(Combat, "Combat_HitSound", "Hit Sound"):AddSettingsMenu("Hit Sound Settings")',
-		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundHit", "Body Shot", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
-		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundHeadshot", "Headshot", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
-		'Dropdown(ns__HitSoundMenu, "Combat_HitSoundKill", "Kill", {"None", "Bubble", "Neverlose", "Osu", "Primordial", "Rifk7", "Rust", "Sparkle"})',
-		'Slider(ns__HitSoundMenu, "Combat_HitSoundVolume", "Volume", 0, 3, 2)',
 		'local ns__PulseMenu = Toggle(Combat, "Combat_PulseMarker", "Pulse Hit Marker"):AddSettingsMenu("Pulse Hit Marker Settings")',
 		'Slider(ns__PulseMenu, "Combat_PulseMarkerThickness", "Thickness", 1, 6, 0)',
 		'Slider(ns__PulseMenu, "Combat_PulseMarkerDuration", "Duration", 0.2, 2, 2, {Suffix = "s"})',
@@ -434,11 +429,6 @@ local Visuals = {
 	Combat_HitChamsLastOnly = false,
 	Combat_HitChamsDisappearing = "Default",
 
-	Combat_HitSound = false,
-	Combat_HitSoundHit = "Bubble",
-	Combat_HitSoundHeadshot = "Osu",
-	Combat_HitSoundKill = "Neverlose",
-	Combat_HitSoundVolume = 0.5,
 	Combat_HitParticleLifetime = 1,
 
 	Combat_HitMarkers = false,
@@ -2563,7 +2553,7 @@ end
 
 local FXAssetRoot = "ns__fx/"
 
-local FXAssetsModule = {Beams = {}, HitEffects = {}, Sounds = {}, BeamNames = {}, HitEffectNames = {}, SoundNames = {}, Loaded = false}
+local FXAssetsModule = {Beams = {}, HitEffects = {}, BeamNames = {}, HitEffectNames = {}, Loaded = false}
 
 function FXAssetsModule:ReadJSON(Path)
 	if not (isfile and isfile(Path)) then
@@ -2638,54 +2628,8 @@ function FXAssetsModule:Load()
 		end
 	end
 
-	local SoundFolder = FXAssetRoot .. "hitsounds"
-	if isfolder(SoundFolder) then
-		local Ok, Files = pcall(listfiles, SoundFolder)
-		if Ok and type(Files) == "table" then
-			for _,File in ipairs(Files) do
-				if type(File) == "string" then
-					local Name, Extension = File:match("([^/\\]+)%.([^%.]+)$")
-					if Name and Extension then
-						Extension = Extension:lower()
-						if Extension == "wav" or Extension == "mp3" or Extension == "ogg" then
-							self.Sounds[Name] = File
-							table.insert(self.SoundNames, Name)
-						end
-					end
-				end
-			end
-		end
-	end
-
 	table.sort(self.BeamNames)
 	table.sort(self.HitEffectNames)
-	table.sort(self.SoundNames)
-end
-
-function FXAssetsModule:PlayHitSound(Name)
-	self:Load()
-
-	local Path = self.Sounds[Name]
-	if not Path or not getcustomasset then
-		return false
-	end
-
-	local Ok, Asset = pcall(getcustomasset, Path)
-	if not Ok or type(Asset) ~= "string" then
-		return false
-	end
-
-	local Sound = Protected[Instance.new("Sound")]
-	Sound.SoundId = Asset
-	Sound.Volume = math.clamp(Visuals.Combat_HitSoundVolume, 0, 10)
-	Sound.Parent = CoreGui
-	Sound:Play()
-
-	Sound.Ended:Once(function()
-		Sound:Destroy()
-	end)
-	Debris:AddItem(Sound, 10)
-	return true
 end
 
 local function ns__BuildNumberSequence(Keypoints, Fallback, Scale)
@@ -2908,7 +2852,7 @@ function FXModule:Init()
 	EntityService.Entity.Event.Damaged:Connect(function(Damager, Victim,_,Damage, Args)
 		if Damager == LocalEntity then
 			local Entry = PlayersModule.EntityCache[Victim]
-			if Entry and (Visuals.Combat_HitMarkers or Visuals.Combat_HitParticles or Visuals.Combat_KillEffect or Visuals.Combat_PulseMarker or Visuals.Combat_DamageNumbers or Visuals.Combat_HitChams or Visuals.Combat_HitSound or Visuals.HitLogs_Enabled) then
+			if Entry and (Visuals.Combat_HitMarkers or Visuals.Combat_HitParticles or Visuals.Combat_KillEffect or Visuals.Combat_PulseMarker or Visuals.Combat_DamageNumbers or Visuals.Combat_HitChams or Visuals.HitLogs_Enabled) then
 				local Part = Args and Args.Headshot and Entry.Head or Entry.Body or Entry.Root or Entry.Head
 				if Part then
 					table.insert(FXModule.Queue, {Kind = "Hit", Name = Entry.Model.Name, Damage = Damage, Part = Args and Args.Headshot and "Head" or "Body", Position = Part.Position, Headshot = (Args and Args.Headshot) and true or false, Lethal = (tonumber(Victim.Health) or 1) <= 0, Damage = Damage, Entry = Entry})
@@ -3074,13 +3018,6 @@ function FXModule:Update()
 
 			if Visuals.Combat_HitMarkers then
 				table.insert(Effects, {Kind = "Marker", Position = Event.Position, Duration = Visuals.Combat_HitMarkerDuration, Started = os.clock()})
-			end
-
-			if Visuals.Combat_HitSound then
-				local Choice = Event.Lethal and Visuals.Combat_HitSoundKill or Event.Headshot and Visuals.Combat_HitSoundHeadshot or Visuals.Combat_HitSoundHit
-				if Choice and Choice ~= "None" then
-					FXAssetsModule:PlayHitSound(Choice)
-				end
 			end
 
 			if Visuals.Combat_PulseMarker then
