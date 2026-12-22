@@ -23,7 +23,93 @@ local Debris = game:GetService("Debris")
 local LocalPlayer = Players.LocalPlayer
 local Camera = workspace.CurrentCamera
 
-local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/SniperArena/src/libs/UI.luau"))()
+local ns__Brand = "PhantomWare Modified"
+
+local ns__PingItem
+do
+	local Ok, Stats = pcall(game.GetService, game, "Stats")
+	if Ok and Stats then
+		local Network = Stats:FindFirstChild("Network")
+		local Server = Network and Network:FindFirstChild("ServerStatsItem")
+		ns__PingItem = Server and Server:FindFirstChild("Data Ping")
+	end
+end
+
+local function ns__Latency()
+	if not ns__PingItem then
+		return 0
+	end
+	local Ok, Value = pcall(ns__PingItem.GetValue, ns__PingItem)
+	if not Ok or type(Value) ~= "number" or Value ~= Value then
+		return 0
+	end
+	return math.clamp(Value, 0, 1000) * 0.001
+end
+
+local function ns__rebrand(Source)
+	Source = Source:gsub('"PhantomWare"', '"' .. ns__Brand .. '"')
+	Source = Source:gsub('"PhantomWare | ', '"' .. ns__Brand .. ' | ')
+
+	Source = Source:gsub('FontColor = Color3%.fromRGB%(255, 255, 255%)', 'FontColor = Color3.fromRGB(214, 219, 229)', 1)
+	Source = Source:gsub('MainColor = Color3%.fromRGB%(28, 28, 28%)', 'MainColor = Color3.fromRGB(22, 23, 29)', 1)
+	Source = Source:gsub('BackgroundColor = Color3%.fromRGB%(20, 20, 20%)', 'BackgroundColor = Color3.fromRGB(11, 11, 14)', 1)
+	Source = Source:gsub('AccentColor = Color3%.fromRGB%(127, 0, 255%)', 'AccentColor = Color3.fromRGB(56, 122, 213)', 1)
+	Source = Source:gsub('OutlineColor = Color3%.fromRGB%(50, 50, 50%)', 'OutlineColor = Color3.fromRGB(44, 47, 58)', 1)
+	Source = Source:gsub('RiskColor = Color3%.fromRGB%(255, 50, 50%)', 'RiskColor = Color3.fromRGB(226, 76, 76)', 1)
+
+	Source = Source:gsub('Toggle%(RageBotDependencyBox, "RageBot_SpoofScope", "Spoof Scope"%)', table.concat({
+		'Toggle(RageBotDependencyBox, "RageBot_SpoofScope", "Spoof Scope")',
+		'local ns__ExtrapolationMenu = Toggle(RageBotDependencyBox, "RageBot_Extrapolation", "Extrapolation"):AddSettingsMenu("Extrapolation Settings")',
+		'Slider(ns__ExtrapolationMenu, "RageBot_ExtrapolationAmount", "Amount", 0, 200, 0)',
+		'Toggle(ns__ExtrapolationMenu, "RageBot_ExtrapolationPing", "Include Ping")',
+		'Toggle(ns__ExtrapolationMenu, "RageBot_ExtrapolationAuto", "Auto Prediction")',
+		'Slider(ns__ExtrapolationMenu, "RageBot_ExtrapolationAutoGain", "Auto Gain", 1, 100, 0)',
+		'Slider(Toggle(RageBotDependencyBox, "RageBot_Backtrack", "Backtrack"):AddSettingsMenu("Backtrack Settings"), "RageBot_BacktrackTime", "Time (ms)", 0, 1000, 0)'
+	}, "\n"), 1)
+
+	Source = Source:gsub('local Combat = VisualsTab:AddRightGroupbox%("Combat"%)', table.concat({
+		'local Combat = VisualsTab:AddRightGroupbox("Combat")',
+		'local ns__PreviewBox = VisualsTab:AddRightGroupbox("ESP Preview")',
+		'Library.ns__PreviewBox = ns__PreviewBox'
+	}, "\n"), 1)
+
+	Source = Source:gsub('Slider%(Flashlight, "Lighting_FlashlightAngle", "Angle", 0, 180%)', table.concat({
+		'Slider(Flashlight, "Lighting_FlashlightAngle", "Angle", 0, 180)',
+		'WorldTab:AddDivider()',
+		'Slider(Toggle(WorldTab, "World_Time", "Time Changer"):AddSettingsMenu("Time Settings"), "World_TimeValue", "Time", 0, 24, 0)',
+		'Slider(Toggle(WorldTab, "World_Brightness", "Brightness"):AddSettingsMenu("Brightness Settings"), "World_BrightnessValue", "Amount", 0, 10, 1)',
+		'Color(Toggle(WorldTab, "World_Ambient", "Ambient"):AddSettingsMenu("Ambient Settings"), "World_AmbientColor")',
+		'local ns__FogMenu = Toggle(WorldTab, "World_Fog", "Fog"):AddSettingsMenu("Fog Settings")',
+		'Slider(ns__FogMenu, "World_FogStart", "Start", 0, 1000, 0)',
+		'Slider(ns__FogMenu, "World_FogEnd", "End", 0, 2000, 0)',
+		'Color(ns__FogMenu:AddLabel("Color"), "World_FogColor")',
+		'local ns__AtmosphereMenu = Toggle(WorldTab, "World_Atmosphere", "Atmosphere"):AddSettingsMenu("Atmosphere Settings")',
+		'Slider(ns__AtmosphereMenu, "World_AtmosphereDensity", "Density", 0, 1, 2)',
+		'Slider(ns__AtmosphereMenu, "World_AtmosphereOffset", "Offset", 0, 1, 2)',
+		'Slider(ns__AtmosphereMenu, "World_AtmosphereGlare", "Glare", 0, 10, 1)',
+		'Slider(ns__AtmosphereMenu, "World_AtmosphereHaze", "Haze", 0, 10, 1)',
+		'Color(ns__AtmosphereMenu:AddLabel("Color"), "World_AtmosphereColor")',
+		'Color(ns__AtmosphereMenu:AddLabel("Decay"), "World_AtmosphereDecay")'
+	}, "\n"), 1)
+
+	Source = Source:gsub('Slider%(Toggle%(ViewModelTab, "ViewModel_WeaponSpin", "Weapon Spin"%):AddSettingsMenu%("Weapon Spin Settings"%), "ViewModel_SpinSpeed", "Speed", 1, 360%)', table.concat({
+		'Slider(Toggle(ViewModelTab, "ViewModel_WeaponSpin", "Weapon Spin"):AddSettingsMenu("Weapon Spin Settings"), "ViewModel_SpinSpeed", "Speed", 1, 360)',
+		'ViewModelTab:AddDivider()',
+		'Slider(Toggle(ViewModelTab, "World_FOV", "Player FOV"):AddSettingsMenu("FOV Settings"), "World_FOVValue", "Field Of View", 1, 120, 0)'
+	}, "\n"), 1)
+
+	Source = Source:gsub('local Settings_UserInterface = SettingsTab:AddLeftGroupbox%("User Interface"%)', table.concat({
+		'local Settings_UserInterface = SettingsTab:AddLeftGroupbox("User Interface")',
+		'Settings_UserInterface:AddDropdown("UIFont", {Text = "UI Font", Values = {"Default", "Minecraftia"}, Default = 1, Callback = function(Value)',
+		'	local Handler = getgenv and getgenv().ns__SetUIFont',
+		'	if Handler then Handler(Value) end',
+		'end})'
+	}, "\n"), 1)
+
+	return Source
+end
+
+local Library = loadstring(ns__rebrand(game:HttpGet("https://raw.githubusercontent.com/brskofdp/PhantomWare-Modified/refs/heads/main/src/SniperArena/src/libs/UI.luau")))()
 local ImDrawing = loadstring(game:HttpGet("https://raw.githubusercontent.com/nikoladhima/PhantomWare/refs/heads/main/src/SniperArena/src/libs/ImDrawing.luau"))()
 
 local function ns__hooktablefunction(Table, Index, Replacement)
@@ -108,7 +194,16 @@ local Aiming = {
 	RageBot_HitScanningLimitAmount = 128,
 
 	RageBot_BlockShooting = true,
-	RageBot_SpoofScope = false
+	RageBot_SpoofScope = false,
+
+	RageBot_Extrapolation = false,
+	RageBot_ExtrapolationAmount = 100,
+	RageBot_ExtrapolationPing = true,
+	RageBot_ExtrapolationAuto = false,
+	RageBot_ExtrapolationAutoGain = 15,
+
+	RageBot_Backtrack = false,
+	RageBot_BacktrackTime = 200
 }
 
 local Miscellaneous = {
@@ -152,6 +247,31 @@ local Miscellaneous = {
 }
 
 local Visuals = {
+	World_Time = false,
+	World_TimeValue = 14,
+
+	World_Brightness = false,
+	World_BrightnessValue = 2,
+
+	World_Ambient = false,
+	World_AmbientColor = Color3.fromRGB(70, 70, 90),
+
+	World_Fog = false,
+	World_FogStart = 0,
+	World_FogEnd = 700,
+	World_FogColor = Color3.fromRGB(140, 150, 170),
+
+	World_Atmosphere = false,
+	World_AtmosphereDensity = 0.3,
+	World_AtmosphereOffset = 0.25,
+	World_AtmosphereGlare = 0,
+	World_AtmosphereHaze = 0,
+	World_AtmosphereColor = Color3.fromRGB(199, 170, 107),
+	World_AtmosphereDecay = Color3.fromRGB(106, 112, 125),
+
+	World_FOV = false,
+	World_FOVValue = 70,
+
 	ESPVisuals_MasterSwitch = false,
 	ESPVisuals_PerformanceMode = false,
 	ESPVisuals_MultiPointScale = 2,
@@ -690,6 +810,226 @@ function VisibilityModule:IsValid(Entry, ForceFieldCheck)
 	return not Entry.Model:FindFirstChildOfClass("ForceField")
 end
 
+local BacktrackSlots = 72
+local AutoPredict = {Scale = 1, Applied = 0, Samples = {}}
+
+function PlayersModule:RecordHistory()
+	if not Aiming.RageBot_Backtrack then
+		return
+	end
+
+	local Now = workspace:GetServerTimeNow()
+	for _,Entry in ipairs(self.Players) do
+		local Root = Entry.Root or Entry.Body or Entry.Head
+		if Root and Root.Parent then
+			local History = Entry.History
+			if not History then
+				History = {Index = 0, Count = 0, Items = table.create(BacktrackSlots)}
+				for Slot = 1, BacktrackSlots do
+					History.Items[Slot] = {Time = 0, Position = Vector3.zero}
+				end
+				Entry.History = History
+			end
+
+			local Index = History.Index % BacktrackSlots + 1
+			local Item = History.Items[Index]
+			Item.Time, Item.Position = Now, Root.Position
+			History.Index = Index
+			if History.Count < BacktrackSlots then
+				History.Count += 1
+			end
+		end
+	end
+end
+
+function PlayersModule:SelectBacktrack(Entry, Origin, Position)
+	if not Aiming.RageBot_Backtrack then
+		return
+	end
+
+	local History = Entry.History
+	if not History or History.Count == 0 then
+		return
+	end
+
+	local Window = math.clamp(Aiming.RageBot_BacktrackTime, 0, 1000) * 0.001
+	if Window <= 0 then
+		return
+	end
+
+	local Root = Entry.Root or Entry.Body or Entry.Head
+	if not Root or not Root.Parent then
+		return
+	end
+
+	local Now = workspace:GetServerTimeNow()
+	local Offset = Position - Root.Position
+	local Best, BestTime
+
+	for Step = 0, History.Count - 1 do
+		local Index = (History.Index - Step - 1) % BacktrackSlots + 1
+		local Item = History.Items[Index]
+		local Age = Now - Item.Time
+		if Age > Window then
+			break
+		end
+
+		if Age > 0 then
+			local Candidate = Item.Position + Offset
+			local Delta = Candidate - Origin
+			if Delta.Magnitude > 0 then
+				local Hit = workspace:Raycast(Origin, Delta, VisibilityModule.Params)
+				if not Hit or EntityService.FetchEntity(Hit.Instance) == Entry.Entity then
+					Best, BestTime = Candidate, Item.Time
+				end
+			end
+		end
+	end
+
+	return Best, BestTime
+end
+
+function PlayersModule:RecordPrediction(Root, Base, Velocity, RawLead, UsedScale)
+	if not Aiming.RageBot_ExtrapolationAuto or RawLead <= 0 then
+		return
+	end
+
+	local Samples = AutoPredict.Samples
+	if #Samples >= 24 then
+		return
+	end
+
+	Samples[#Samples + 1] = {
+		Root = Root,
+		Base = Base,
+		Velocity = Velocity,
+		RawLead = RawLead,
+		Deadline = os.clock() + RawLead * UsedScale
+	}
+end
+
+function PlayersModule:UpdatePrediction()
+	local Samples = AutoPredict.Samples
+	if #Samples == 0 then
+		return
+	end
+
+	local Now = os.clock()
+	local Gain = math.clamp(Aiming.RageBot_ExtrapolationAutoGain, 1, 100) * 0.01
+	local Debug = Shared.ns__ExtrapolationDebug
+
+	for Index = #Samples, 1, -1 do
+		local Sample = Samples[Index]
+		if Now >= Sample.Deadline then
+			table.remove(Samples, Index)
+
+			local Root = Sample.Root
+			if Root and Root.Parent then
+				local Ok, Actual = pcall(function()
+					return Root.Position
+				end)
+				local VelOk, Current = pcall(function()
+					return Root.AssemblyLinearVelocity
+				end)
+
+				if Ok and VelOk and typeof(Actual) == "Vector3" and typeof(Current) == "Vector3" then
+					local Speed = Sample.Velocity.Magnitude
+					local NowSpeed = Current.Magnitude
+					if Speed > 0.1 and NowSpeed > 0.1 then
+						local Unit = Sample.Velocity / Speed
+						if Unit:Dot(Current / NowSpeed) > 0.7 then
+							local Travelled = (Actual - Sample.Base):Dot(Unit)
+							local Ideal = Travelled / Speed
+							if Ideal == Ideal and Ideal > 0 and Ideal < 2 then
+								local Wanted = math.clamp(Ideal / Sample.RawLead, 0.1, 3)
+								AutoPredict.Scale = math.clamp(AutoPredict.Scale + (Wanted - AutoPredict.Scale) * Gain, 0.1, 3)
+								AutoPredict.Applied += 1
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	if Debug then
+		Debug.AutoScale = AutoPredict.Scale
+		Debug.AutoApplied = AutoPredict.Applied
+		Debug.AutoPending = #Samples
+	end
+end
+
+function PlayersModule:Extrapolate(Entry, Position, Origin)
+	if not Aiming.RageBot_Extrapolation then
+		return Position
+	end
+
+	local Scale = Aiming.RageBot_ExtrapolationAmount * 0.01
+	if Aiming.RageBot_ExtrapolationAuto then
+		Scale = AutoPredict.Scale
+	end
+	if Scale <= 0 then
+		return Position
+	end
+
+	local Root = Entry.Root or Entry.Body or Entry.Head
+	if not Root or not Root.Parent then
+		return Position
+	end
+
+	local Ok, Velocity = pcall(function()
+		return Root.AssemblyLinearVelocity
+	end)
+
+	if not Ok or typeof(Velocity) ~= "Vector3" then
+		return Position
+	end
+
+	local Speed = Velocity.Magnitude
+	local Debug = Shared.ns__ExtrapolationDebug
+	if Debug then
+		Debug.Calls += 1
+		Debug.LastSpeed = Speed
+	end
+
+	if Speed ~= Speed or Speed < 0.1 or Speed > 1000 then
+		if Debug then
+			Debug.Rejected += 1
+		end
+		return Position
+	end
+
+	local Lead = 0
+	local BulletSpeed = GameConfig.Combat and GameConfig.Combat.BulletSpeed
+	if type(BulletSpeed) == "number" and BulletSpeed > 0 then
+		Lead += (Position - Origin).Magnitude / BulletSpeed
+	end
+
+	if Aiming.RageBot_ExtrapolationPing then
+		Lead += ns__Latency()
+	end
+
+	local RawLead = Lead
+	Lead *= Scale
+	if Lead ~= Lead or Lead <= 0 or Lead > 2 then
+		return Position
+	end
+
+	self:RecordPrediction(Root, Position, Velocity, RawLead, Scale)
+
+	local Predicted = Position + Velocity * Lead
+	if Predicted ~= Predicted then
+		return Position
+	end
+
+	if Debug then
+		Debug.Applied += 1
+		Debug.LastLead = Lead
+	end
+
+	return Predicted
+end
+
 function PlayersModule:GetTarget(Rage, Origin)
 	if not IsPlaying() or not LocalEntity:IsAlive() then
 		return
@@ -758,6 +1098,747 @@ local BodyPartNames, SkeletonBones, BoxCorners = {
 
 ESPModule.CornerCache, ESPModule.DepthCache = table.create(8), table.create(8)
 ESPModule.Edges = {{1, 2}, {1, 3}, {2, 4}, {3, 4}, {5, 6}, {5, 7}, {6, 8}, {7, 8}, {1, 5}, {2, 6}, {3, 7}, {4, 8}}
+
+local BoxCornerOffsets = {
+	Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1),
+	Vector3.new(-1, -1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, 1, 1)
+}
+
+local WorldTabModule = {Saved = {}}
+
+function WorldTabModule:Init()
+	local Existing = Lighting:FindFirstChildOfClass("Atmosphere")
+	self.ExistingAtmosphere = Existing
+	self.OwnsAtmosphere = false
+end
+
+function WorldTabModule:SaveLighting(Name)
+	if self.Saved[Name] == nil then
+		self.Saved[Name] = Lighting[Name]
+	end
+end
+
+function WorldTabModule:RestoreLighting(Names)
+	for _,Name in ipairs(Names) do
+		local Value = self.Saved[Name]
+		if Value ~= nil then
+			Lighting[Name] = Value
+			self.Saved[Name] = nil
+		end
+	end
+end
+
+function WorldTabModule:UpdateEnvironment()
+	if Visuals.World_Time then
+		self:SaveLighting("ClockTime")
+		Lighting.ClockTime = Visuals.World_TimeValue
+	else
+		self:RestoreLighting({"ClockTime"})
+	end
+
+	if Visuals.World_Brightness then
+		self:SaveLighting("Brightness")
+		Lighting.Brightness = Visuals.World_BrightnessValue
+	else
+		self:RestoreLighting({"Brightness"})
+	end
+
+	if Visuals.World_Ambient then
+		self:SaveLighting("Ambient")
+		self:SaveLighting("OutdoorAmbient")
+		Lighting.Ambient = Visuals.World_AmbientColor
+		Lighting.OutdoorAmbient = Visuals.World_AmbientColor
+	else
+		self:RestoreLighting({"Ambient", "OutdoorAmbient"})
+	end
+
+	if Visuals.World_Fog then
+		self:SaveLighting("FogStart")
+		self:SaveLighting("FogEnd")
+		self:SaveLighting("FogColor")
+		Lighting.FogStart = Visuals.World_FogStart
+		Lighting.FogEnd = Visuals.World_FogEnd
+		Lighting.FogColor = Visuals.World_FogColor
+	else
+		self:RestoreLighting({"FogStart", "FogEnd", "FogColor"})
+	end
+
+	self:UpdateAtmosphere()
+end
+
+function WorldTabModule:UpdateAtmosphere()
+	if not Visuals.World_Atmosphere then
+		self:ReleaseAtmosphere()
+		return
+	end
+
+	local Atmosphere = self.Atmosphere
+	if not Atmosphere or not Atmosphere.Parent then
+		Atmosphere = self.ExistingAtmosphere
+		if Atmosphere and Atmosphere.Parent == Lighting then
+			self.OwnsAtmosphere = false
+			if self.AtmosphereSaved == nil then
+				self.AtmosphereSaved = {
+					Density = Atmosphere.Density,
+					Offset = Atmosphere.Offset,
+					Glare = Atmosphere.Glare,
+					Haze = Atmosphere.Haze,
+					Color = Atmosphere.Color,
+					Decay = Atmosphere.Decay
+				}
+			end
+		else
+			Atmosphere = Protected[Instance.new("Atmosphere")]
+			Atmosphere.Name = "ns__WorldAtmosphere"
+			Atmosphere.Parent = Lighting
+			self.OwnsAtmosphere = true
+		end
+		self.Atmosphere = Atmosphere
+	end
+
+	Atmosphere.Density = Visuals.World_AtmosphereDensity
+	Atmosphere.Offset = Visuals.World_AtmosphereOffset
+	Atmosphere.Glare = Visuals.World_AtmosphereGlare
+	Atmosphere.Haze = Visuals.World_AtmosphereHaze
+	Atmosphere.Color = Visuals.World_AtmosphereColor
+	Atmosphere.Decay = Visuals.World_AtmosphereDecay
+end
+
+function WorldTabModule:ReleaseAtmosphere()
+	local Atmosphere = self.Atmosphere
+	if not Atmosphere then
+		return
+	end
+
+	if self.OwnsAtmosphere then
+		Atmosphere:Destroy()
+	elseif Atmosphere.Parent and self.AtmosphereSaved then
+		Atmosphere.Density = self.AtmosphereSaved.Density
+		Atmosphere.Offset = self.AtmosphereSaved.Offset
+		Atmosphere.Glare = self.AtmosphereSaved.Glare
+		Atmosphere.Haze = self.AtmosphereSaved.Haze
+		Atmosphere.Color = self.AtmosphereSaved.Color
+		Atmosphere.Decay = self.AtmosphereSaved.Decay
+	end
+
+	self.Atmosphere = nil
+	self.AtmosphereSaved = nil
+	self.OwnsAtmosphere = false
+end
+
+function WorldTabModule:UpdateFOV()
+	local ActiveCamera = workspace.CurrentCamera
+	if not ActiveCamera then
+		return
+	end
+
+	if Visuals.World_FOV then
+		if not self.FOVSaved then
+			self.FOVSaved = ActiveCamera.FieldOfView
+		end
+		ActiveCamera.FieldOfView = Visuals.World_FOVValue
+	elseif self.FOVSaved then
+		ActiveCamera.FieldOfView = self.FOVSaved
+		self.FOVSaved = nil
+	end
+end
+
+function WorldTabModule:Update()
+	self:UpdateEnvironment()
+	self:UpdateFOV()
+end
+
+function WorldTabModule:Unload()
+	self:RestoreLighting({"ClockTime", "Brightness", "Ambient", "OutdoorAmbient", "FogStart", "FogEnd", "FogColor"})
+	self:ReleaseAtmosphere()
+
+	local ActiveCamera = workspace.CurrentCamera
+	if ActiveCamera and self.FOVSaved then
+		ActiveCamera.FieldOfView = self.FOVSaved
+		self.FOVSaved = nil
+	end
+end
+
+local UIFontModule = {Original = {}}
+
+function UIFontModule:BuildFace()
+	if self.Face ~= nil then
+		return self.Face
+	end
+
+	self.Face = false
+	if not (getcustomasset and writefile and isfile) then
+		return false
+	end
+	if not isfile("Minecraftia.ttf") then
+		return false
+	end
+
+	local AssetOk, Asset = pcall(getcustomasset, "Minecraftia.ttf")
+	if not AssetOk or type(Asset) ~= "string" then
+		return false
+	end
+
+	local Family = string.format('{"name":"Minecraftia","faces":[{"style":"Normal","assetId":"%s","name":"Regular","weight":400}]}', Asset)
+	if not pcall(writefile, "ns__Minecraftia.font", Family) then
+		return false
+	end
+
+	local FamilyOk, FamilyAsset = pcall(getcustomasset, "ns__Minecraftia.font")
+	if not FamilyOk or type(FamilyAsset) ~= "string" then
+		return false
+	end
+
+	local FaceOk, Face = pcall(Font.new, FamilyAsset, Enum.FontWeight.Regular, Enum.FontStyle.Normal)
+	if not FaceOk then
+		return false
+	end
+
+	self.Face = Face
+	return Face
+end
+
+function UIFontModule:Apply(Value)
+	local Root = Library and Library.ScreenGui
+	if not Root or not Root.Parent then
+		return
+	end
+
+	local Face = Value == "Minecraftia" and self:BuildFace() or nil
+	if Value == "Minecraftia" and not Face then
+		Library:Notify("Minecraftia.ttf not available", 4)
+		return
+	end
+
+	for _,Object in ipairs(Root:GetDescendants()) do
+		if Object:IsA("TextLabel") or Object:IsA("TextButton") or Object:IsA("TextBox") then
+			if self.Original[Object] == nil then
+				self.Original[Object] = Object.FontFace
+			end
+			Object.FontFace = Face or self.Original[Object]
+		end
+	end
+
+	self.Current = Value
+end
+
+function UIFontModule:CenterTitle()
+	local Root = Library and Library.ScreenGui
+	if not Root or not Root.Parent then
+		return
+	end
+
+	for _,Object in ipairs(Root:GetDescendants()) do
+		if Object:IsA("TextLabel") and Object.Text:find(ns__Brand, 1, true) and Object.Text:find("discord", 1, true) then
+			Object.Position = UDim2.new(0, 0, 0, 0)
+			Object.Size = UDim2.new(1, 0, 0, 25)
+			Object.TextXAlignment = Enum.TextXAlignment.Center
+			return Object
+		end
+	end
+end
+
+local UIBackdropModule = {}
+
+function UIBackdropModule:Init()
+	local Blur = Protected[Instance.new("BlurEffect")]
+	Blur.Name = "ns__MenuBlur"
+	Blur.Size = 0
+	Blur.Enabled = false
+	Blur.Parent = Lighting
+	self.Blur = Blur
+
+	local Gui = Protected[Instance.new("ScreenGui")]
+	Gui.Name = "ns__MenuBackdrop"
+	Gui.ResetOnSpawn = false
+	Gui.IgnoreGuiInset = true
+	Gui.Enabled = false
+	Gui.DisplayOrder = ((Library and Library.ScreenGui and Library.ScreenGui.DisplayOrder) or 100) - 1
+	Gui.Parent = CoreGui
+	self.Gui = Gui
+
+	local Image = Protected[Instance.new("ImageLabel")]
+	Image.Name = "Logo"
+	Image.AnchorPoint = Vector2.new(0.5, 0.5)
+	Image.Position = UDim2.fromScale(0.5, 0.5)
+	Image.Size = UDim2.fromOffset(360, 335)
+	Image.BackgroundTransparency = 1
+	Image.ImageTransparency = 0.12
+	Image.ScaleType = Enum.ScaleType.Fit
+	Image.Visible = false
+	Image.Parent = Gui
+	self.Image = Image
+
+	if getcustomasset and isfile and isfile("ns__Logo.png") then
+		local Ok, Asset = pcall(getcustomasset, "ns__Logo.png")
+		if Ok and type(Asset) == "string" then
+			Image.Image = Asset
+			Image.Visible = true
+			self.Loaded = true
+		end
+	end
+end
+
+function UIBackdropModule:Update()
+	local Blur, Gui = self.Blur, self.Gui
+	if not Blur or not Blur.Parent or not Gui or not Gui.Parent then
+		return
+	end
+
+	local Open = (Library and Library.Toggled) and true or false
+	if Open == self.Shown then
+		return
+	end
+
+	self.Shown = Open
+	Blur.Enabled = Open
+	Blur.Size = Open and 18 or 0
+	Gui.Enabled = Open and self.Loaded == true
+end
+
+function UIBackdropModule:Unload()
+	if self.Blur then
+		self.Blur:Destroy()
+		self.Blur = nil
+	end
+	if self.Gui then
+		self.Gui:Destroy()
+		self.Gui = nil
+	end
+	self.Shown = nil
+end
+
+local ESPPreviewModule = {Angle = 0, TagCache = {}}
+
+function ESPPreviewModule:Init()
+	self.GuiService = game:GetService("GuiService")
+
+	local Box = Library and Library.ns__PreviewBox
+	local Container = Box and Box.Container
+	if not Container or not Container.Parent then
+		return
+	end
+	self.Box = Box
+
+	local Viewport = Protected[Instance.new("ViewportFrame")]
+	Viewport.Name = "ns__ESPPreview"
+	Viewport.Size = UDim2.new(1, -4, 0, 200)
+	Viewport.LayoutOrder = 50
+	Viewport.ZIndex = 5
+	Viewport.BackgroundColor3 = Library.BackgroundColor
+	Viewport.BorderColor3 = Library.OutlineColor
+	Viewport.BorderSizePixel = 1
+	Viewport.Ambient = Color3.fromRGB(170, 170, 170)
+	Viewport.LightColor = Color3.fromRGB(255, 255, 255)
+	Viewport.LightDirection = Vector3.new(-0.3, -1, -0.6)
+	Viewport.Parent = Container
+	self.Viewport = Viewport
+
+	pcall(Box.Resize, Box)
+
+	local World = Protected[Instance.new("WorldModel")]
+	World.Name = "World"
+	World.Parent = Viewport
+	self.World = World
+
+	local ViewCamera = Protected[Instance.new("Camera")]
+	ViewCamera.FieldOfView = 50
+	ViewCamera.Parent = Viewport
+	Viewport.CurrentCamera = ViewCamera
+	self.ViewCamera = ViewCamera
+
+	self:Rebuild()
+
+	self.Connection = LocalPlayer.CharacterAdded:Connect(function()
+		task.wait(1)
+		self:Rebuild()
+	end)
+end
+
+function ESPPreviewModule:Rebuild()
+	if not self.World or not self.World.Parent then
+		return
+	end
+
+	if self.Model then
+		self.Model:Destroy()
+		self.Model = nil
+	end
+	self.Parts = nil
+
+	local Character = LocalPlayer.Character
+	if not Character then
+		return
+	end
+
+	local Restore = {}
+	for _,Object in ipairs(Character:GetDescendants()) do
+		if not Object.Archivable then
+			Restore[#Restore + 1] = Object
+			Object.Archivable = true
+		end
+	end
+
+	local WasArchivable = Character.Archivable
+	Character.Archivable = true
+
+	local Ok, Clone = pcall(Character.Clone, Character)
+
+	Character.Archivable = WasArchivable
+	for _,Object in ipairs(Restore) do
+		Object.Archivable = false
+	end
+
+	if not Ok or typeof(Clone) ~= "Instance" then
+		return
+	end
+
+	for _,Object in ipairs(Clone:GetDescendants()) do
+		if Object:IsA("BasePart") then
+			Object.Anchored = true
+			Object.CanCollide = false
+			Object.CanQuery = false
+			Object.CanTouch = false
+		elseif Object:IsA("BaseScript") then
+			Object:Destroy()
+		end
+	end
+
+	local Humanoid = Clone:FindFirstChildOfClass("Humanoid")
+	if Humanoid then
+		Humanoid:Destroy()
+	end
+
+	Clone.Name = "Preview"
+	Clone.Parent = self.World
+	self.Model = Clone
+
+	local Parts = {}
+	for _,Name in ipairs(BodyPartNames) do
+		local Part = Clone:FindFirstChild(Name, true)
+		if Part and Part:IsA("BasePart") then
+			Parts[Name] = Part
+		end
+	end
+	self.Parts = Parts
+
+	local Pivot, Size = Clone:GetBoundingBox()
+	self.Center = Pivot.Position
+	self.Radius = math.max(Size.Magnitude * 1.05, 6)
+end
+
+function ESPPreviewModule:UpdateChams()
+	local Model = self.Model
+	if not Model or not Model.Parent then
+		return
+	end
+
+	if not Visuals.ESPVisuals_HighlightChams then
+		if self.Highlight then
+			self.Highlight:Destroy()
+			self.Highlight = nil
+		end
+		return
+	end
+
+	local Highlight = self.Highlight
+	if not Highlight or not Highlight.Parent then
+		Highlight = Protected[Instance.new("Highlight")]
+		Highlight.Name = "ns__PreviewCham"
+		Highlight.Adornee = Model
+		Highlight.Parent = Model
+		self.Highlight = Highlight
+	end
+
+	local Rendering = Visuals.ESPVisuals_HighlightChamRendering
+	local Transparency = Visuals.ESPVisuals_HighlightChamTransparency
+	Highlight.FillColor = Visuals.ESPVisuals_HighlightChamColor
+	Highlight.OutlineColor = Visuals.ESPVisuals_HighlightChamColor
+	Highlight.FillTransparency = Rendering.Fill and Transparency or 1
+	Highlight.OutlineTransparency = Rendering.Outline and Transparency or 1
+	Highlight.DepthMode = Visuals.ESPVisuals_HighlightChamOccluded and Enum.HighlightDepthMode.Occluded or Enum.HighlightDepthMode.AlwaysOnTop
+end
+
+function ESPPreviewModule:Project(World)
+	local ViewCamera = self.ViewCamera
+	local Relative = ViewCamera.CFrame:PointToObjectSpace(World)
+	local Depth = -Relative.Z
+	if Depth <= 0.05 then
+		return nil
+	end
+
+	local Size = self.RectSize
+	local TanHalf = math.tan(math.rad(ViewCamera.FieldOfView) * 0.5)
+	local Aspect = Size.X / Size.Y
+	local X = (Relative.X / (Depth * TanHalf * Aspect)) * 0.5 + 0.5
+	local Y = (-Relative.Y / (Depth * TanHalf)) * 0.5 + 0.5
+	local Origin = self.RectOrigin
+	return Vector2.new(Origin.X + X * Size.X, Origin.Y + Y * Size.Y)
+end
+
+function ESPPreviewModule:Bounds()
+	local Parts = self.Parts
+	if not Parts then
+		return nil
+	end
+
+	local MinX, MinY = math.huge, math.huge
+	local MaxX, MaxY = -math.huge, -math.huge
+	local Found = false
+
+	for _,Part in next, Parts do
+		if Part.Parent then
+			local PartCFrame, HalfSize = Part.CFrame, Part.Size * 0.5
+			for _,Corner in ipairs(BoxCornerOffsets) do
+				local Point = self:Project(PartCFrame:PointToWorldSpace(Corner * HalfSize))
+				if Point then
+					Found = true
+					if Point.X < MinX then
+						MinX = Point.X
+					end
+					if Point.X > MaxX then
+						MaxX = Point.X
+					end
+					if Point.Y < MinY then
+						MinY = Point.Y
+					end
+					if Point.Y > MaxY then
+						MaxY = Point.Y
+					end
+				end
+			end
+		end
+	end
+
+	if not Found then
+		return nil
+	end
+
+	local Origin, Size = self.RectOrigin, self.RectSize
+	local Left = math.clamp(MinX - 2, Origin.X, Origin.X + Size.X)
+	local Right = math.clamp(MaxX + 2, Origin.X, Origin.X + Size.X)
+	local Top = math.clamp(MinY - 2, Origin.Y, Origin.Y + Size.Y)
+	local Bottom = math.clamp(MaxY + 2, Origin.Y, Origin.Y + Size.Y)
+
+	if Right <= Left or Bottom <= Top then
+		return nil
+	end
+	return Left, Top, Right, Bottom
+end
+
+function ESPPreviewModule:DrawBox(Left, Top, Right, Bottom)
+	local Color, Width = Visuals.ESPVisuals_BoxColor, Visuals.ESPVisuals_BoxThickness
+	local Opacity = 1 - Visuals.ESPVisuals_BoxTransparency
+
+	if Visuals.ESPVisuals_BoxStyle == "Full" then
+		ImDrawing.Box(false, Vector2.new(Left, Top), Vector2.new(Right - Left, Bottom - Top), Color, Width, Opacity)
+		return
+	end
+
+	local Length = math.min(Right - Left, Bottom - Top) * 0.25
+	for _,Corner in ipairs(BoxCorners) do
+		local CornerX, CornerY = Corner.X, Corner.Y
+		local Point = Vector2.new(CornerX == 1 and Left or Right, CornerY == 1 and Top or Bottom)
+		ImDrawing.Line(Point, Point + Vector2.new(Length * CornerX, 0), Color, Width, Opacity)
+		ImDrawing.Line(Point, Point + Vector2.new(0, Length * CornerY), Color, Width, Opacity)
+	end
+end
+
+function ESPPreviewModule:DrawHealthbar(Left, Top, Right, Bottom, Ratio)
+	local Position = Visuals.ESPVisuals_HealthbarPosition
+	local Thickness = Visuals.ESPVisuals_HealthbarWidth
+	local Horizontal = Position == "Top" or Position == "Bottom"
+
+	local Length = math.max(6, math.floor(Horizontal and Right - Left or Bottom - Top))
+	local Width, Height = Horizontal and Length or Thickness, Horizontal and Thickness or Length
+	local Point = Vector2.new(math.floor(
+		Horizontal and Left or Position == "Left" and Left - Thickness - 3 or Right + 3
+	), math.floor(Horizontal and (Position == "Top" and Top - Thickness - 3 or Bottom + 3) or Top))
+
+	local Opacity = 1 - Visuals.ESPVisuals_HealthbarTransparency
+	ImDrawing.Box(true, Point, Vector2.new(Width, Height), Color3.new(), 1, Opacity, 1)
+
+	if Ratio <= 0 then
+		return
+	end
+
+	local FillHeight = Horizontal and Height - 2 or math.max(1, math.floor((Height - 2) * Ratio))
+	local FillWidth = Horizontal and math.max(1, math.floor((Width - 2) * Ratio)) or Width - 2
+	local FillColor = Visuals.ESPVisuals_HealthbarStyle == "Health" and Color3.fromRGB(255, 60, 60):Lerp(Color3.fromRGB(60, 255, 60), Ratio) or Visuals.ESPVisuals_HealthbarColor
+	ImDrawing.Box(true, Point + Vector2.new(1, Horizontal and 1 or Height - FillHeight - 1), Vector2.new(FillWidth, FillHeight), FillColor, 1, Opacity, 2)
+end
+
+function ESPPreviewModule:DrawTags(Left, Top, Right, Bottom, Health, Distance)
+	local Elements = Visuals.ESPVisuals_ElementTagElements
+	local Cache = self.TagCache
+	table.clear(Cache)
+
+	if Elements.Name then
+		table.insert(Cache, LocalPlayer.DisplayName)
+	end
+	if Elements.Health then
+		table.insert(Cache, string.format("[%d health]", Health))
+	end
+	if Elements.Distance then
+		table.insert(Cache, string.format("[%d studs]", Distance))
+	end
+
+	if #Cache == 0 then
+		return
+	end
+
+	local Size = math.floor(Visuals.ESPVisuals_ElementTagSize * (0.75 + math.min(1, (Bottom - Top) / 100) * 0.25) + 0.5)
+	local Position = Visuals.ESPVisuals_ElementTagPosition
+	local Side = Position == "Left" or Position == "Right"
+	local Text = table.concat(Cache, Side and "\n" or " ")
+	local Width, Height = Library:GetTextBounds(Text, Enum.Font.Arimo, Size)
+	local Padding = Visuals.ESPVisuals_Healthbars and Visuals.ESPVisuals_HealthbarPosition == Position and Visuals.ESPVisuals_HealthbarWidth + 6 or 3
+	local X, Y = (Left + Right) * 0.5, Position == "Bottom" and Bottom + Padding or Top - Height - Padding
+	if Side then
+		X = Position == "Left" and Left - Padding - Width * 0.5 or Right + Padding + Width * 0.5
+		Y = (Top + Bottom - Height) * 0.5
+	end
+	ImDrawing.Text(Vector2.new(X, Y), Text, Visuals.ESPVisuals_ElementTagColor, Size, 1 - Visuals.ESPVisuals_ElementTagTransparency)
+end
+
+function ESPPreviewModule:DrawSkeleton()
+	local Parts = self.Parts
+	local Color, Thickness = Visuals.ESPVisuals_SkeletonColor, Visuals.ESPVisuals_SkeletonThickness
+	local Opacity = 1 - Visuals.ESPVisuals_SkeletonTransparency
+
+	for _,Bones in ipairs(SkeletonBones) do
+		for Index = 1, #Bones - 1 do
+			local From, To = Parts[Bones[Index]], Parts[Bones[Index + 1]]
+			if From and To and From.Parent and To.Parent then
+				local A, B = self:Project(From.Position), self:Project(To.Position)
+				if A and B then
+					ImDrawing.Line(A, B, Color, Thickness, Opacity)
+				end
+			end
+		end
+	end
+
+	local Head = Parts.Head
+	if Head and Head.Parent and Visuals.ESPVisuals_SkeletonHeadDot then
+		local Point = self:Project(Head.Position)
+		if Point then
+			ImDrawing.Circle(true, Point, 2.5, Color, 1, Opacity)
+		end
+	end
+end
+
+function ESPPreviewModule:DrawTracer()
+	local Parts = self.Parts
+	local Head = Parts.Head
+	local Target = Visuals.ESPVisuals_TracerPart == "Head" and Head or Parts.UpperTorso or Parts.LowerTorso or Head
+	if not Target or not Target.Parent then
+		return
+	end
+
+	local Position = Target.Position
+	if Visuals.ESPVisuals_TracerPart == "Neck" and Head and Head.Parent then
+		Position = Head.CFrame:PointToWorldSpace(Vector3.new(0, -Head.Size.Y * 0.5, 0))
+	end
+
+	local Point = self:Project(Position)
+	if not Point then
+		return
+	end
+
+	local Origin, Size = self.RectOrigin, self.RectSize
+	local OriginName = Visuals.ESPVisuals_TracerOrigin
+	local FromY = OriginName == "Top" and Origin.Y or OriginName == "Center" and Origin.Y + Size.Y * 0.5 or Origin.Y + Size.Y
+	local From = Vector2.new(Origin.X + Size.X * 0.5, FromY)
+	ImDrawing.Line(From, Point, Visuals.ESPVisuals_TracerColor, Visuals.ESPVisuals_TracerThickness, 1 - Visuals.ESPVisuals_TracerTransparency)
+end
+
+function ESPPreviewModule:Update(DeltaTime)
+	local Viewport = self.Viewport
+	if not Viewport or not Viewport.Parent then
+		return
+	end
+
+	Viewport.BackgroundColor3 = Library.BackgroundColor
+	Viewport.BorderColor3 = Library.OutlineColor
+
+	if not (Library.Toggled and Viewport.Visible and Viewport.AbsoluteSize.X > 1) then
+		return
+	end
+
+	if not self.Model or not self.Model.Parent then
+		self:Rebuild()
+		if not self.Model then
+			return
+		end
+	end
+
+	self.Angle += DeltaTime * 0.5
+	local Center, Radius = self.Center, self.Radius
+	local Offset = Vector3.new(math.sin(self.Angle) * Radius, Radius * 0.12, math.cos(self.Angle) * Radius)
+	self.ViewCamera.CFrame = CFrame.lookAt(Center + Offset, Center)
+
+	self:UpdateChams()
+
+	self.RectOrigin = Viewport.AbsolutePosition + self.GuiService:GetGuiInset()
+	self.RectSize = Viewport.AbsoluteSize
+
+	if not Visuals.ESPVisuals_MasterSwitch then
+		return
+	end
+
+	local Character = LocalPlayer.Character
+	local Humanoid = Character and Character:FindFirstChildOfClass("Humanoid")
+	local Health = Humanoid and Humanoid.Health or 100
+	local MaxHealth = Humanoid and Humanoid.MaxHealth or 100
+	local Ratio = MaxHealth > 0 and math.clamp(Health / MaxHealth, 0, 1) or 0
+
+	local Distance = 0
+	local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+	if Root then
+		Distance = (Root.Position - Camera.CFrame.Position).Magnitude
+	end
+
+	local Left, Top, Right, Bottom = self:Bounds()
+	if Left then
+		if Visuals.ESPVisuals_Boxes then
+			self:DrawBox(Left, Top, Right, Bottom)
+		end
+		if Visuals.ESPVisuals_Healthbars then
+			self:DrawHealthbar(Left, Top, Right, Bottom, Ratio)
+		end
+		if Visuals.ESPVisuals_ElementTags then
+			self:DrawTags(Left, Top, Right, Bottom, Health, Distance)
+		end
+	end
+
+	if Visuals.ESPVisuals_Skeletons then
+		self:DrawSkeleton()
+	end
+
+	if Visuals.ESPVisuals_Tracers then
+		self:DrawTracer()
+	end
+end
+
+function ESPPreviewModule:Unload()
+	if self.Connection then
+		self.Connection:Disconnect()
+		self.Connection = nil
+	end
+	if self.Highlight then
+		self.Highlight:Destroy()
+		self.Highlight = nil
+	end
+	if self.Model then
+		self.Model:Destroy()
+		self.Model = nil
+	end
+	if self.Viewport then
+		self.Viewport:Destroy()
+		self.Viewport = nil
+	end
+	self.Parts = nil
+end
 ESPModule.BoundsCache = {MinX = 0, MinY = 0, MaxX = 0, MaxY = 0, HasBounds = false}
 ESPModule.ElementTagCache, ESPModule.FrameCounter = {}, 0
 
@@ -1698,8 +2779,15 @@ function TriggerBotModule:GetAttackComponent()
 end
 
 function TriggerBotModule:Fire()
-	if self.FiringThread and coroutine.status(self.FiringThread) ~= "dead" then
-		return
+	if self.FiringThread then
+		local Status = coroutine.status(self.FiringThread)
+		if Status == "dead" then
+			self.FiringThread = nil
+		elseif self.FiringStarted and os.clock() - self.FiringStarted > 1 then
+			self.FiringThread = nil
+		else
+			return
+		end
 	end
 
 	local Component = self:GetAttackComponent()
@@ -1721,9 +2809,11 @@ function TriggerBotModule:Fire()
 		return
 	end
 
+	self.FiringStarted = os.clock()
 	self.FiringThread = coroutine.create(function()
 		Component:LocalShoot()
 		self.FiringThread = nil
+		self.FiringStarted = nil
 	end)
 	task.spawn(self.FiringThread)
 end
@@ -1733,6 +2823,11 @@ function TriggerBotModule:Stop()
 	if OwnedComponent then
 		OwnedComponent:StopShootingTimer({Input = self.Input})
 		self.OwnedComponent = nil
+	end
+
+	if self.FiringThread and coroutine.status(self.FiringThread) ~= "running" then
+		self.FiringThread = nil
+		self.FiringStarted = nil
 	end
 end
 
@@ -2270,6 +3365,7 @@ function CombatModule:Init()
 		end
 
 		Origin = Shot.Origin
+		Shot.Position = PlayersModule:Extrapolate(Shot.Entry, Shot.Position, Origin)
 		local Delta = Shot.Position - Origin
 		if Delta.Magnitude == 0 then
 			return
@@ -2300,6 +3396,18 @@ function CombatModule:Init()
 		ShotRequests[Args] = nil
 		if not IsPlaying() then
 			return
+		end
+
+		if Aiming.RageBot_Backtrack and Shot.Entry and Shot.Position then
+			local Rewound, RewoundTime = PlayersModule:SelectBacktrack(Shot.Entry, Shot.Origin, Shot.Position)
+			if Rewound and RewoundTime then
+				local BacktrackDelta = Rewound - Shot.Origin
+				if BacktrackDelta.Magnitude > 0 then
+					Shot.Position = Rewound
+					Shot.Direction = BacktrackDelta.Unit
+					Args.ReplicateTime = RewoundTime
+				end
+			end
 		end
 
 		local Pitch, Yaw = CFrame.lookAt(Vector3.zero, Shot.Direction):ToOrientation()
@@ -2347,12 +3455,34 @@ task.spawn(function()
 	ViewModelModule:Init()
 	WeaponModsModule:Init()
 	MovementModule:Init()
+	WorldTabModule:Init()
+	UIBackdropModule:Init()
 
 	Library:BuildUI({Aiming, Visuals, Miscellaneous}, {function()
 		VisibilityModule:CacheMultiPoint()
 	end, function(Flag)
 		SoundModule:Play(Flag)
 	end}, (identifyexecutor and identifyexecutor()) or (getexecutorname and getexecutorname()))
+
+	ESPPreviewModule:Init()
+	UIFontModule:CenterTitle()
+
+	Shared.ns__SetUIFont = function(Value)
+		UIFontModule:Apply(Value)
+		UIFontModule:CenterTitle()
+	end
+
+	local FontOption = Library.Options and Library.Options.UIFont
+	if FontOption and FontOption.Value and FontOption.Value ~= "Default" then
+		UIFontModule:Apply(FontOption.Value)
+		UIFontModule:CenterTitle()
+	end
+
+	Shared.ns__WorldTabUnload = function()
+		WorldTabModule:Unload()
+		UIBackdropModule:Unload()
+		ESPPreviewModule:Unload()
+	end
 
 	task.spawn(function()
 		while true do
@@ -2396,9 +3526,13 @@ task.spawn(function()
 
 	RunService.PreRender:Connect(function(DeltaTime)
 		Library:UpdateWatermark()
+		PlayersModule:RecordHistory()
+		PlayersModule:UpdatePrediction()
 
 		WorldModule:Update()
 		ViewModelModule:Update()
+		WorldTabModule:Update()
+		UIBackdropModule:Update()
 		WeaponModsModule:Update()
 		VisibilityModule:Update()
 
@@ -2408,6 +3542,7 @@ task.spawn(function()
 		ImDrawing.NewFrame()
 		AimbotModule:Update(DeltaTime)
 		ESPModule:Update()
+		ESPPreviewModule:Update(DeltaTime)
 		FXModule:Update()
 		ImDrawing.EndFrame()
 
