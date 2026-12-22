@@ -1575,6 +1575,10 @@ function ESPPreviewModule:Rebuild()
 			Object.CanCollide = false
 			Object.CanQuery = false
 			Object.CanTouch = false
+
+			if Object.Transparency >= 1 and Object.Name ~= "HumanoidRootPart" then
+				Object.Transparency = 0
+			end
 		elseif Object:IsA("BaseScript") then
 			Object:Destroy()
 		end
