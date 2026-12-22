@@ -1621,9 +1621,26 @@ function ESPPreviewModule:Rebuild()
 	end
 	self.Parts = Parts
 
-	local Pivot, Size = Clone:GetBoundingBox()
+	self:Frame()
+end
+
+function ESPPreviewModule:Frame()
+	local Model, Viewport, Cam = self.Model, self.Viewport, self.ViewCamera
+	if not (Model and Model.Parent and Viewport and Cam) then
+		return
+	end
+
+	local Pivot, Size = Model:GetBoundingBox()
 	self.Center = Pivot.Position
-	self.Radius = math.max(Size.Magnitude * 1.05, 6)
+
+	local Height = math.max(Viewport.AbsoluteSize.Y, 1)
+	local Aspect = Viewport.AbsoluteSize.X / Height
+	local HalfVertical = math.tan(math.rad(Cam.FieldOfView) * 0.5)
+	local HalfHorizontal = HalfVertical * Aspect
+
+	local FitHeight = (Size.Y * 0.5) / math.max(HalfVertical, 0.01)
+	local FitWidth = (Size.X * 0.5) / math.max(HalfHorizontal, 0.01)
+	self.Radius = math.max(FitHeight, FitWidth, 2) * 1.16
 end
 
 function ESPPreviewModule:UpdateChams()
@@ -1889,6 +1906,7 @@ function ESPPreviewModule:Update(DeltaTime)
 	end
 
 	self.Angle += DeltaTime * 0.5
+	self:Frame()
 	local Center, Radius = self.Center, self.Radius
 	local Offset = Vector3.new(math.sin(self.Angle) * Radius, Radius * 0.12, math.cos(self.Angle) * Radius)
 	self.ViewCamera.CFrame = CFrame.lookAt(Center + Offset, Center)
