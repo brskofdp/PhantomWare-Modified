@@ -145,6 +145,17 @@ local function ns__rebrand(Source)
 
 	Source = Source:gsub('"Tracer Type", {"Beam", "Wavy Beam"}', '"Tracer Type", {"Beam", "Wavy Beam", "Adornment", "Styled: Default", "Styled: Laser", "Styled: Trail"}')
 
+	Source = Source:gsub('Toggle%(HitLogsMenu, "HitLogs_ShowPart", "Show Part"%)', table.concat({
+		'Toggle(HitLogsMenu, "HitLogs_ShowPart", "Show Part")',
+		'Dropdown(HitLogsMenu, "HitLogs_Position", "Position", {"Bottom Center", "Notification"})',
+		'Slider(HitLogsMenu, "HitLogs_Duration", "Duration", 0.5, 10, 1, {Suffix = "s"})',
+		'Slider(HitLogsMenu, "HitLogs_Size", "Text Size", 8, 28, 0)',
+		'Slider(HitLogsMenu, "HitLogs_Spacing", "Spacing", 0, 20, 0)',
+		'Slider(HitLogsMenu, "HitLogs_Offset", "Bottom Offset", 20, 500, 0)',
+		'Color(HitLogsMenu:AddLabel("Text Color"), "HitLogs_Color")',
+		'Color(HitLogsMenu:AddLabel("Outline"), "HitLogs_OutlineColor")'
+	}, "\n"), 1)
+
 	return Source
 end
 
@@ -444,6 +455,13 @@ local Visuals = {
 	HitLogs_ShowDamage = false,
 	HitLogs_ShowDistance = false,
 	HitLogs_ShowPart = true,
+	HitLogs_Position = "Bottom Center",
+	HitLogs_Duration = 3,
+	HitLogs_Size = 14,
+	HitLogs_Spacing = 4,
+	HitLogs_Color = Color3.fromRGB(235, 238, 245),
+	HitLogs_OutlineColor = Color3.fromRGB(10, 10, 12),
+	HitLogs_Offset = 120,
 
 	World_ThirdPersonView = false,
 	World_ThirdPersonViewDistance = 12,
@@ -1591,6 +1609,7 @@ function ESPPreviewModule:Rebuild()
 
 	Clone.Name = "Preview"
 	Clone.Parent = self.World
+	Clone:PivotTo(CFrame.new(Vector3.zero))
 	self.Model = Clone
 
 	local Parts = {}
@@ -2280,6 +2299,55 @@ local DamageHeadshotScale = 1.15
 local MarkerArm = 5
 local MarkerDiagonal = 5
 local MarkerPopDuration = 0.18
+
+local HitLogModule = {Entries = {}, Max = 8}
+
+function HitLogModule:Push(Text)
+	table.insert(self.Entries, {Text = Text, Started = os.clock()})
+	while #self.Entries > self.Max do
+		table.remove(self.Entries, 1)
+	end
+end
+
+function HitLogModule:Draw()
+	local Count = #self.Entries
+	if Count == 0 then
+		return
+	end
+
+	local Now = os.clock()
+	local Duration = math.max(Visuals.HitLogs_Duration, 0.1)
+	local Size = Visuals.HitLogs_Size
+	local Step = Size + Visuals.HitLogs_Spacing
+	local Viewport = Camera.ViewportSize
+	local BaseY = Viewport.Y - Visuals.HitLogs_Offset
+
+	for Index = Count, 1, -1 do
+		local Entry = self.Entries[Index]
+		local Elapsed = Now - Entry.Started
+		if Elapsed >= Duration then
+			table.remove(self.Entries, Index)
+		else
+			local Opacity = 1
+			if Elapsed < 0.12 then
+				Opacity = Elapsed / 0.12
+			elseif Elapsed > Duration - 0.4 then
+				Opacity = math.clamp((Duration - Elapsed) / 0.4, 0, 1)
+			end
+
+			local Width = Library and Library.GetTextBounds and select(1, Library:GetTextBounds(Entry.Text, Library.Font, Size)) or (#Entry.Text * Size * 0.5)
+			local Row = Count - Index
+			local Position = Vector2.new(Viewport.X * 0.5 - Width * 0.5, BaseY - Row * Step)
+
+			ImDrawing.Text(Position + Vector2.new(1, 1), Entry.Text, Visuals.HitLogs_OutlineColor, Size, Opacity * 0.85)
+			ImDrawing.Text(Position, Entry.Text, Visuals.HitLogs_Color, Size, Opacity)
+		end
+	end
+end
+
+function HitLogModule:Unload()
+	table.clear(self.Entries)
+end
 
 local HitFXModule = {Numbers = {}, Chams = {}, LastCham = nil}
 
@@ -2979,7 +3047,11 @@ function FXModule:Update()
 					Text ..= string.format(" [%d studs]", (Event.Position - Camera.CFrame.Position).Magnitude)
 				end
 
-				table.insert(self.NotifyQueue, Text)
+				if Visuals.HitLogs_Position == "Bottom Center" then
+					HitLogModule:Push(Text)
+				else
+					table.insert(self.NotifyQueue, Text)
+				end
 			end
 
 			if Visuals.Combat_HitMarkers then
@@ -4237,6 +4309,7 @@ task.spawn(function()
 		UIBackdropModule:Unload()
 		ESPPreviewModule:Unload()
 		HitFXModule:Unload()
+		HitLogModule:Unload()
 	end
 
 	task.spawn(function()
@@ -4300,6 +4373,7 @@ task.spawn(function()
 		ESPPreviewModule:Update(DeltaTime)
 		HitFXModule:Update()
 		FXModule:Update()
+		HitLogModule:Draw()
 		ImDrawing.EndFrame()
 
 		TriggerBotModule:Update()
